@@ -23,6 +23,11 @@
 
 	import { config, settings, TTSWorker, user, visibleControls } from '$lib/stores';
 	import { synthesizeOpenAISpeech } from '$lib/apis/audio';
+	import {
+		detectTextSpeechLang,
+		getVoiceCapabilities,
+		pickBestTTSVoice
+	} from '$lib/utils/voice';
 	import { imageGenerations } from '$lib/apis/images';
 	import {
 		copyToClipboard as _copyToClipboard,
@@ -307,30 +312,60 @@
 		speaking = true;
 
 		if ($config.audio.tts.engine === '' && $settings.audio?.tts?.engine !== 'browser-kokoro') {
-			let voices = [];
-			getVoicesLoop = setInterval(() => {
-				voices = speechSynthesis.getVoices();
-				if (voices.length > 0) {
-					clearInterval(getVoicesLoop);
+			const caps = getVoiceCapabilities();
+			if (!caps.hasSpeechSynthesis) {
+				speaking = false;
+				toast.error($i18n.t('Text-to-speech is not supported in this browser.'));
+				return;
+			}
 
-					const voice = voices.find((v) => v.voiceURI === getVoiceId());
-					const speech = new SpeechSynthesisUtterance(content);
-					speech.rate = $settings.audio?.tts?.playbackRate ?? 1;
-
-					speech.onend = () => {
-						speaking = false;
-						if ($settings.conversationMode) {
-							document.getElementById('voice-input-button')?.click();
-						}
-					};
-
-					if (voice) {
-						speech.voice = voice;
-					}
-
-					speechSynthesis.speak(speech);
+			const detectedLang = detectTextSpeechLang(content);
+			const speakWithVoices = (voices: SpeechSynthesisVoice[]) => {
+				const preferredVoiceId = getVoiceId();
+				const voice = pickBestTTSVoice(
+					voices,
+					preferredVoiceId,
+					detectedLang ?? $settings?.audio?.stt?.language ?? $i18n.language
+				);
+				const speech = new SpeechSynthesisUtterance(content);
+				speech.rate = $settings.audio?.tts?.playbackRate ?? 1;
+				if (detectedLang) {
+					speech.lang = detectedLang;
+				} else if (voice?.lang) {
+					speech.lang = voice.lang;
 				}
-			}, 100);
+
+				speech.onend = () => {
+					speaking = false;
+					if ($settings.conversationMode) {
+						document.getElementById('voice-input-button')?.click();
+					}
+				};
+				speech.onerror = () => {
+					speaking = false;
+				};
+
+				if (voice) {
+					speech.voice = voice;
+				}
+
+				speechSynthesis.speak(speech);
+			};
+
+			let voices = speechSynthesis.getVoices();
+			if (voices.length > 0) {
+				speakWithVoices(voices);
+			} else {
+				let elapsed = 0;
+				getVoicesLoop = setInterval(() => {
+					voices = speechSynthesis.getVoices();
+					elapsed += 100;
+					if (voices.length > 0 || elapsed >= 2500) {
+						clearInterval(getVoicesLoop);
+						speakWithVoices(voices);
+					}
+				}, 100);
+			}
 		} else {
 			$audioQueue.setId(`${message.id}`);
 			$audioQueue.setPlaybackRate($settings.audio?.tts?.playbackRate ?? 1);

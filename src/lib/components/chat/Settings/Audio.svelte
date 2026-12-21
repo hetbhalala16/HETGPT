@@ -13,6 +13,13 @@
 	import UserSettingRow from './UserSettingRow.svelte';
 	import SettingsSelect from '$lib/components/common/SettingsSelect.svelte';
 	import UserSettingSection from './UserSettingSection.svelte';
+	import {
+		getMicrophonePermissionState,
+		getVoiceCapabilities,
+		requestMicrophoneAccess,
+		type MicrophonePermissionState,
+		type VoiceCapabilities
+	} from '$lib/utils/voice';
 	const dispatch = createEventDispatcher();
 
 	const i18n = getContext('i18n');
@@ -41,6 +48,37 @@
 
 	// Audio speed control
 	let playbackRate = 1;
+	let micPermission: MicrophonePermissionState = 'unknown';
+	let voiceCaps: VoiceCapabilities = {
+		hasGetUserMedia: false,
+		hasMediaRecorder: false,
+		hasSpeechRecognition: false,
+		hasSpeechSynthesis: false
+	};
+	let checkingMic = false;
+	const quickLanguages = [
+		{ value: '', label: 'Auto (Follow UI Language)' },
+		{ value: 'en-US', label: 'English (en-US)' },
+		{ value: 'gu-IN', label: 'Gujarati — ગુજરાતી (gu-IN)' },
+		{ value: 'hi-IN', label: 'Hindi — हिन्दी (hi-IN)' }
+	];
+
+	const refreshVoiceStatus = async () => {
+		voiceCaps = getVoiceCapabilities();
+		micPermission = await getMicrophonePermissionState();
+	};
+
+	const handleRequestMic = async () => {
+		checkingMic = true;
+		const res = await requestMicrophoneAccess();
+		await refreshVoiceStatus();
+		checkingMic = false;
+		if (res.granted) {
+			toast.success($i18n.t('Microphone access granted.'));
+		} else if (res.error) {
+			toast.error($i18n.t(res.error));
+		}
+	};
 	const inputClass =
 		'h-7 w-full rounded-lg border border-base-100/50 bg-base-50/40 px-2 text-xs text-base-700 outline-hidden transition-colors placeholder:text-base-300 focus:border-blue-400 dark:border-base-0/[0.04] dark:bg-base-0/[0.03] dark:text-base-300 dark:placeholder:text-base-700 dark:focus:border-blue-500';
 
@@ -112,6 +150,7 @@
 		nonLocalVoices = $settings.audio?.tts?.nonLocalVoices ?? false;
 
 		await getVoices();
+		await refreshVoiceStatus();
 	});
 
 	onDestroy(() => clearInterval(getVoicesLoop));
@@ -183,7 +222,74 @@
 	}}
 >
 	<div class="flex-1 min-h-0 overflow-y-auto scrollbar-hover pe-1.5">
-		<UserSettingSection title={$i18n.t('settings.personal.audio.sections.sttSettings.title')} first>
+		<UserSettingSection title={$i18n.t('Microphone & Browser Voice Capabilities')} first>
+			<div class="rounded-xl border border-base-100 bg-base-50/60 p-3 text-xs dark:border-base-850 dark:bg-base-900/50">
+				<div class="flex flex-wrap items-center justify-between gap-2">
+					<div class="flex items-center gap-2">
+						<span class="font-medium text-base-800 dark:text-base-100">
+							{$i18n.t('Microphone permission')}:
+						</span>
+						<span
+							class="rounded-full px-2 py-0.5 text-[0.6875rem] font-medium {micPermission === 'granted'
+								? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+								: micPermission === 'denied'
+									? 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
+									: 'bg-amber-500/15 text-amber-600 dark:text-amber-300'}"
+						>
+							{micPermission === 'granted'
+								? $i18n.t('Allowed')
+								: micPermission === 'denied'
+									? $i18n.t('Blocked')
+									: micPermission === 'unsupported'
+										? $i18n.t('Unsupported')
+										: $i18n.t('Ask on use')}
+						</span>
+					</div>
+
+					<button
+						type="button"
+						disabled={checkingMic || !voiceCaps.hasGetUserMedia}
+						class="rounded-lg border border-base-200 bg-base-0 px-2.5 py-1 text-[0.6875rem] font-medium text-base-700 transition hover:bg-base-100 disabled:opacity-50 dark:border-base-700 dark:bg-base-850 dark:text-base-200 dark:hover:bg-base-800"
+						on:click={handleRequestMic}
+					>
+						{checkingMic ? $i18n.t('Checking...') : $i18n.t('Check Microphone Access')}
+					</button>
+				</div>
+
+				<div class="mt-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-3 text-[0.6875rem] text-base-500 dark:text-base-400">
+					<div>
+						{$i18n.t('Audio Capture')}:
+						<span class="font-medium text-base-700 dark:text-base-200">
+							{voiceCaps.hasGetUserMedia && voiceCaps.hasMediaRecorder
+								? $i18n.t('Supported')
+								: $i18n.t('Unavailable')}
+						</span>
+					</div>
+					<div>
+						{$i18n.t('Web Speech Input')}:
+						<span class="font-medium text-base-700 dark:text-base-200">
+							{voiceCaps.hasSpeechRecognition ? $i18n.t('Supported') : $i18n.t('Unavailable')}
+						</span>
+					</div>
+					<div>
+						{$i18n.t('Browser Read Aloud')}:
+						<span class="font-medium text-base-700 dark:text-base-200">
+							{voiceCaps.hasSpeechSynthesis ? $i18n.t('Supported') : $i18n.t('Unavailable')}
+						</span>
+					</div>
+				</div>
+
+				{#if micPermission === 'denied'}
+					<p class="mt-2 text-[0.6875rem] text-rose-600 dark:text-rose-400">
+						{$i18n.t(
+							'Microphone access is blocked by your browser. Click the site lock/settings icon in the address bar to allow microphone access.'
+						)}
+					</p>
+				{/if}
+			</div>
+		</UserSettingSection>
+
+		<UserSettingSection title={$i18n.t('settings.personal.audio.sections.sttSettings.title')}>
 			{#if $config.audio.stt.engine !== 'web'}
 				{#if $visibleControls['settings.speech_to_text_engine']}
 					<UserSettingRow
@@ -201,6 +307,24 @@
 						</SettingsSelect>
 					</UserSettingRow>
 				{/if}
+
+				<UserSettingRow
+					label={$i18n.t('Quick Voice Language')}
+					description={$i18n.t('Select English, Gujarati, or Hindi speech recognition.')}
+					let:labelId
+				>
+					<SettingsSelect
+						id={`${labelId}-preset`}
+						value={quickLanguages.some((l) => l.value === STTLanguage) ? STTLanguage : ''}
+						on:change={(e) => {
+							STTLanguage = e.currentTarget.value;
+						}}
+					>
+						{#each quickLanguages as preset}
+							<option value={preset.value}>{$i18n.t(preset.label)}</option>
+						{/each}
+					</SettingsSelect>
+				</UserSettingRow>
 
 				<UserSettingRow
 					label={$i18n.t('settings.personal.audio.language.label')}

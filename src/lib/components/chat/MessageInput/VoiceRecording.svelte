@@ -8,6 +8,10 @@
 	import { transcribeAudio } from '$lib/apis/audio';
 	import XMark from '$lib/components/icons/XMark.svelte';
 	import Spinner from '$lib/components/common/Spinner.svelte';
+	import {
+		getSpeechRecognitionLang,
+		getVoiceCapabilities
+	} from '$lib/utils/voice';
 
 	import dayjs from 'dayjs';
 
@@ -219,6 +223,14 @@
 	const startRecording = async () => {
 		loading = true;
 
+		const caps = getVoiceCapabilities();
+		if (!caps.hasGetUserMedia || !caps.hasMediaRecorder) {
+			toast.error($i18n.t('Voice recording is not supported in this browser.'));
+			loading = false;
+			recording = false;
+			return;
+		}
+
 		try {
 			if (displayMedia) {
 				const mediaStream = await navigator.mediaDevices.getDisplayMedia({
@@ -242,9 +254,20 @@
 					}
 				});
 			}
-		} catch (err) {
+		} catch (err: any) {
 			console.error('Error accessing media devices.', err);
-			toast.error($i18n.t('Error accessing media devices.'));
+			const errName = err?.name || '';
+			if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
+				toast.error(
+					$i18n.t(
+						'Microphone permission was denied. Please enable microphone access in your browser settings.'
+					)
+				);
+			} else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
+				toast.error($i18n.t('No microphone device was found.'));
+			} else {
+				toast.error($i18n.t('Error accessing media devices.'));
+			}
 			loading = false;
 			recording = false;
 			return;
@@ -323,6 +346,12 @@
 					// Create a SpeechRecognition object
 					speechRecognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
 
+					// Configure Gujarati / Hindi / English / UI speech recognition language
+					speechRecognition.lang = getSpeechRecognitionLang(
+						$settings?.audio?.stt?.language,
+						$i18n.language
+					);
+
 					// Set continuous to true for continuous recognition
 					speechRecognition.continuous = true;
 					// Interim results keep the inactivity timeout from firing mid-sentence
@@ -381,6 +410,12 @@
 
 						cancelRecording();
 					};
+				} else {
+					toast.error(
+						$i18n.t('Browser speech recognition is unsupported here. Try Chrome, Edge, or configure a backend STT engine.')
+					);
+					onCancel();
+					await stopRecording();
 				}
 			}
 		}

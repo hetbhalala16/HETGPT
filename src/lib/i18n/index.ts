@@ -139,6 +139,8 @@ export const initI18n = (defaultLocale?: string, value: I18nOverrides = {}) => {
 			},
 			fallbackLng: {
 				fr: ['fr-FR'],
+				gu: ['gu-IN'],
+				hi: ['hi-IN'],
 				default: ['en-US']
 			},
 			ns: 'translation',
