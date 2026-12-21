@@ -138,9 +138,9 @@ export const initI18n = (defaultLocale?: string, value: I18nOverrides = {}) => {
 				convertDetectedLanguage: toBundleCode
 			},
 			fallbackLng: {
-				fr: ['fr-FR'],
-				gu: ['gu-IN'],
-				hi: ['hi-IN'],
+				fr: ['fr-FR', 'en-US'],
+				gu: ['gu-IN', 'en-US'],
+				hi: ['hi-IN', 'en-US'],
 				default: ['en-US']
 			},
 			ns: 'translation',
