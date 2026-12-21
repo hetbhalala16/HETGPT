@@ -23,6 +23,7 @@ from open_webui.models.prompts import (
     Prompts,
     PromptUserResponse,
 )
+from open_webui.models.users import Users
 from open_webui.utils.access_control import filter_allowed_access_grants, has_permission, validate_access_grants
 from open_webui.utils.auth import get_admin_user, get_verified_user
 from pydantic import BaseModel
@@ -37,6 +38,11 @@ class PromptMetadataForm(BaseModel):
     name: str
     command: str
     tags: list[str] | None = None
+    meta: dict | None = None
+
+
+class PromptFavoriteForm(BaseModel):
+    favorite: bool | None = None
 
 
 router = APIRouter()
@@ -63,6 +69,60 @@ async def get_prompts(user=Depends(get_verified_user), db: AsyncSession = Depend
 async def get_prompt_tags(user=Depends(get_verified_user), db: AsyncSession = Depends(get_async_session)):
     if user.role == 'admin' and BYPASS_ADMIN_ACCESS_CONTROL:
         return await Prompts.get_tags(db=db)
+
+
+@router.get('/favorites', response_model=list[str])
+async def get_favorite_prompts(user=Depends(get_verified_user), db: AsyncSession = Depends(get_async_session)):
+    user_record = await Users.get_user_by_id(user.id, db=db)
+    info = (user_record.info if user_record else None) or {}
+    favorites = info.get('hetgpt_favorite_prompts') or []
+    return [str(item) for item in favorites if item]
+
+
+@router.post('/id/{prompt_id}/favorite')
+async def toggle_favorite_prompt(
+    prompt_id: str,
+    form_data: PromptFavoriteForm | None = None,
+    user=Depends(get_verified_user),
+    db: AsyncSession = Depends(get_async_session),
+):
+    prompt = await Prompts.get_prompt_by_id(prompt_id, db=db)
+    if not prompt:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=ERROR_MESSAGES.NOT_FOUND,
+        )
+
+    if (
+        not (user.role == 'admin' and BYPASS_ADMIN_ACCESS_CONTROL)
+        and prompt.user_id != user.id
+        and not await AccessGrants.has_access(
+            user_id=user.id,
+            resource_type='prompt',
+            resource_id=prompt.id,
+            permission='read',
+            db=db,
+        )
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
+        )
+
+    user_record = await Users.get_user_by_id(user.id, db=db)
+    info = dict((user_record.info if user_record else None) or {})
+    favorites = [str(item) for item in (info.get('hetgpt_favorite_prompts') or []) if item]
+    currently_fav = prompt_id in favorites
+    next_fav = form_data.favorite if (form_data and form_data.favorite is not None) else (not currently_fav)
+
+    if next_fav and prompt_id not in favorites:
+        favorites.append(prompt_id)
+    elif not next_fav:
+        favorites = [item for item in favorites if item != prompt_id]
+
+    info['hetgpt_favorite_prompts'] = favorites
+    await Users.update_user_by_id(user.id, {'info': info}, db=db)
+    return {'prompt_id': prompt_id, 'favorite': next_fav, 'favorites': favorites}
     return await Prompts.get_tags_by_user_id(user.id, db=db)
 
 
@@ -369,7 +429,7 @@ async def update_prompt_metadata(
             )
 
     updated_prompt = await Prompts.update_prompt_metadata(
-        prompt.id, form_data.name, form_data.command, form_data.tags, db=db
+        prompt.id, form_data.name, form_data.command, form_data.tags, meta=form_data.meta, db=db
     )
     if updated_prompt:
         await publish_event(

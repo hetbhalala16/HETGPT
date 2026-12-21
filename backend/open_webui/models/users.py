@@ -127,6 +127,10 @@ class InterfaceSettings(BaseModel):
     backgroundImageUrl: str | None = None
     fontFamily: str | None = None
     textScale: float | None = None
+    hetgptThemePreset: str | None = None
+    chatDensity: Literal['compact', 'comfortable', 'spacious'] | None = None
+    replyLanguage: Literal['auto', 'en', 'gu', 'hi'] | None = None
+    memoryPaused: bool | None = None
     title: InterfaceTitleSettings | None = None
     imageCompressionSize: InterfaceImageCompressionSize | None = None
     floatingActionButtons: list[InterfaceFloatingActionButton] | None = None

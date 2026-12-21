@@ -178,6 +178,7 @@ from open_webui.routers import (
     folders,
     functions,
     groups,
+    hetgpt,
     images,
     knowledge,
     machines,
@@ -852,6 +853,7 @@ if ENABLE_RUNTIMES:
     app.include_router(runtimes.router, prefix='/api/v1/runtimes', tags=['runtimes'])
 app.include_router(automations.router, prefix='/api/v1/automations', tags=['automations'])
 app.include_router(calendar.router, prefix='/api/v1/calendars', tags=['calendars'])
+app.include_router(hetgpt.router, prefix='/api/v1/hetgpt', tags=['hetgpt'])
 
 # SCIM 2.0 API for identity management
 if ENABLE_SCIM:

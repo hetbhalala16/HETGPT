@@ -95,6 +95,32 @@ def _token_columns(dialect: str):
     )
 
 
+def _cost_columns(dialect: str):
+    """Return nullable SQL Float expression for provider-reported cost per message.
+
+    Returns NULL when no cost field is present so dashboards never fabricate
+    unavailable billing numbers.
+    """
+    if dialect == 'sqlite':
+        extract = lambda key: cast(func.json_extract(ChatMessage.usage, f'$.{key}'), Float)
+    elif dialect == 'postgresql':
+        extract = lambda key: cast(func.json_extract_path_text(ChatMessage.usage, key), Float)
+    else:
+        raise NotImplementedError(f'Unsupported dialect: {dialect}')
+
+    total_cost = func.coalesce(extract('total_cost'), extract('cost'))
+    input_cost = func.coalesce(extract('input_cost'), extract('prompt_cost'))
+    output_cost = func.coalesce(extract('output_cost'), extract('completion_cost'))
+    split_cost = case(
+        (
+            or_(input_cost.isnot(None), output_cost.isnot(None)),
+            func.coalesce(input_cost, 0.0) + func.coalesce(output_cost, 0.0),
+        ),
+        else_=None,
+    )
+    return func.coalesce(total_cost, split_cost)
+
+
 def _daily_usage_bucket(dialect: str, bucket_offset: int):
     """Match Python's server-local day and legacy timestamp normalization in SQL."""
     if dialect not in {'sqlite', 'postgresql'}:
@@ -976,6 +1002,7 @@ class ChatMessageTable:
             bind = await db.connection()
             dialect = bind.dialect.name
             input_tokens, output_tokens = _token_columns(dialect)
+            cost_expr = _cost_columns(dialect)
             assistant = ChatMessage.role == 'assistant'
             day = _user_daily_bucket(dialect, _timezone(timezone)) if include_active_days else None
 
@@ -985,6 +1012,8 @@ class ChatMessageTable:
                 func.count(case((assistant, 1))).label('assistant_messages'),
                 func.coalesce(func.sum(case((assistant, input_tokens))), 0).label('input_tokens'),
                 func.coalesce(func.sum(case((assistant, output_tokens))), 0).label('output_tokens'),
+                func.sum(case((assistant, cost_expr))).label('reported_cost'),
+                func.count(case((assistant, cost_expr))).label('messages_with_cost'),
                 func.count(distinct(case((assistant, ChatMessage.model_id)))).label('models_used'),
                 func.count(distinct(ChatMessage.chat_id)).label('chats'),
             ]
@@ -1000,6 +1029,10 @@ class ChatMessageTable:
             row = (await db.execute(stmt)).one()
             input_total = int(row.input_tokens)
             output_total = int(row.output_tokens)
+            messages_with_cost = int(row.messages_with_cost or 0)
+            reported_cost = (
+                round(float(row.reported_cost), 6) if messages_with_cost > 0 and row.reported_cost is not None else None
+            )
 
             return {
                 'messages': int(row.messages),
@@ -1008,6 +1041,8 @@ class ChatMessageTable:
                 'input_tokens': input_total,
                 'output_tokens': output_total,
                 'total_tokens': input_total + output_total,
+                'reported_cost': reported_cost,
+                'messages_with_cost': messages_with_cost,
                 'models_used': int(row.models_used),
                 'chats': int(row.chats),
                 'active_days': int(row.active_days) if day is not None else 0,
@@ -1120,6 +1155,7 @@ class ChatMessageTable:
             bind = await db.connection()
             dialect = bind.dialect.name
             input_tokens, output_tokens = _token_columns(dialect)
+            cost_expr = _cost_columns(dialect)
 
             stmt = (
                 select(
@@ -1127,6 +1163,8 @@ class ChatMessageTable:
                     func.count(ChatMessage.id).label('messages'),
                     func.coalesce(func.sum(input_tokens), 0).label('input_tokens'),
                     func.coalesce(func.sum(output_tokens), 0).label('output_tokens'),
+                    func.sum(cost_expr).label('reported_cost'),
+                    func.count(cost_expr).label('messages_with_cost'),
                 )
                 .filter(
                     ChatMessage.user_id == user_id,
@@ -1147,6 +1185,12 @@ class ChatMessageTable:
                     'input_tokens': int(row.input_tokens or 0),
                     'output_tokens': int(row.output_tokens or 0),
                     'total_tokens': int(row.input_tokens or 0) + int(row.output_tokens or 0),
+                    'reported_cost': (
+                        round(float(row.reported_cost), 6)
+                        if int(row.messages_with_cost or 0) > 0 and row.reported_cost is not None
+                        else None
+                    ),
+                    'messages_with_cost': int(row.messages_with_cost or 0),
                 }
                 for row in result.all()
             ]

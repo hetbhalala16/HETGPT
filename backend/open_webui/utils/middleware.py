@@ -2778,6 +2778,35 @@ async def process_chat_payload(request, form_data, user, metadata, model):
             raise Exception(f'{e}')
 
     features = form_data.pop('features', None) or {}
+    user_settings = getattr(user, 'settings', None)
+    if isinstance(user_settings, dict):
+        user_ui_settings = user_settings.get('ui') or {}
+    elif user_settings is not None:
+        user_ui_settings = getattr(user_settings, 'ui', None) or {}
+    else:
+        user_ui_settings = {}
+
+    if features.get('private_mode') or metadata.get('private_mode') or user_ui_settings.get('memoryPaused'):
+        features['memory'] = False
+        metadata['features'] = {
+            **(metadata.get('features') or {}),
+            'memory': False,
+            'private_mode': bool(features.get('private_mode') or metadata.get('private_mode')),
+        }
+
+    reply_language = features.get('reply_language') or user_ui_settings.get('replyLanguage')
+    reply_language_prompts = {
+        'gu': 'Respond clearly in Gujarati (ગુજરાતી) using proper Unicode Gujarati script unless the user explicitly asks for another language.',
+        'hi': 'Respond clearly in Hindi (हिन्दी) using proper Unicode Devanagari script unless the user explicitly asks for another language.',
+        'en': 'Respond clearly in English unless the user explicitly asks for another language.',
+    }
+    if reply_language in reply_language_prompts and form_data.get('messages') is not None:
+        form_data['messages'] = add_or_update_system_message(
+            reply_language_prompts[reply_language],
+            form_data['messages'],
+            append=True,
+        )
+
     extra_params['__features__'] = features
     if features:
         if 'voice' in features and features['voice']:

@@ -571,9 +571,10 @@ class PromptsTable:
         name: str,
         command: str,
         tags: list[str] | None = None,
+        meta: dict | None = None,
         db: AsyncSession | None = None,
     ) -> PromptModel | None:
-        """Update only name, command, and tags (no history created)."""
+        """Update only name, command, tags, and optional meta (no history created)."""
         try:
             async with get_async_db_context(db) as session:
                 result = await session.execute(select(Prompt).filter_by(id=prompt_id))
@@ -586,6 +587,9 @@ class PromptsTable:
 
                 if tags is not None:
                     prompt.tags = tags
+
+                if meta is not None:
+                    prompt.meta = {**(prompt.meta or {}), **meta}
 
                 prompt.updated_at = int(time.time())
                 await session.commit()

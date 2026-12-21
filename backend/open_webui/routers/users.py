@@ -339,6 +339,10 @@ class UserUsageTotals(BaseModel):
     lifetime_tokens: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
+    reported_cost: Optional[float] = None
+    messages_with_cost: int = 0
+    period_reported_cost: Optional[float] = None
+    period_messages_with_cost: int = 0
     peak_daily_tokens: int = 0
     longest_chat_seconds: int = 0
     current_streak: int = 0
@@ -366,6 +370,8 @@ class UserUsageModelEntry(BaseModel):
     input_tokens: int = 0
     output_tokens: int = 0
     total_tokens: int = 0
+    reported_cost: Optional[float] = None
+    messages_with_cost: int = 0
 
 
 class UserUsageToolEntry(BaseModel):
@@ -845,6 +851,10 @@ async def get_user_usage_by_session_user(
             lifetime_tokens=lifetime_summary.get('total_tokens', 0),
             input_tokens=lifetime_summary.get('input_tokens', 0),
             output_tokens=lifetime_summary.get('output_tokens', 0),
+            reported_cost=lifetime_summary.get('reported_cost'),
+            messages_with_cost=lifetime_summary.get('messages_with_cost', 0),
+            period_reported_cost=period_summary.get('reported_cost'),
+            period_messages_with_cost=period_summary.get('messages_with_cost', 0),
             peak_daily_tokens=max((day.get('tokens', 0) for day in heatmap), default=0),
             longest_chat_seconds=chat_stats.get('longest_chat_seconds', 0),
             current_streak=streaks['current'],

@@ -322,8 +322,21 @@ def model_allows_memory(model: dict | None) -> bool:
     return ((model or {}).get('info', {}).get('meta', {}).get('capabilities') or {}).get('memory', True)
 
 
+def _user_memory_paused(user) -> bool:
+    settings = getattr(user, 'settings', None)
+    if isinstance(settings, dict):
+        ui = settings.get('ui') or {}
+    elif settings is not None:
+        ui = getattr(settings, 'ui', None) or {}
+    else:
+        ui = {}
+    return bool(ui.get('memoryPaused'))
+
+
 async def memory_context_enabled(user, features: dict) -> bool:
     """Whether this request asked for memory context and the user may have it."""
+    if features.get('private_mode') or _user_memory_paused(user):
+        return False
     if not (
         features.get('memory')
         and await Config.get('memories.enable')
@@ -491,7 +504,12 @@ async def review_memory_after_turn(
         return
 
     features = metadata.get('features') or {}
-    if not features.get('memory'):
+    if (
+        not features.get('memory')
+        or features.get('private_mode')
+        or metadata.get('private_mode')
+        or _user_memory_paused(user)
+    ):
         return
 
     assistant_content = get_content_from_message(assistant_message)
