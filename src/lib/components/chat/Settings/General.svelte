@@ -4,8 +4,19 @@
 	import { getLanguages, changeLanguage, applyDirection } from '$lib/i18n';
 	const dispatch = createEventDispatcher();
 
-	import { config, theme, user } from '$lib/stores';
-	import { DEFAULT_THEME_COLORS, getThemeColors, setTheme, setThemeColors } from '$lib/utils/theme';
+	import { config, hetgptReplyLanguage, models, settings, showSettings, theme, user } from '$lib/stores';
+	import {
+		applyChatDensity,
+		applyThemePreset,
+		DEFAULT_THEME_COLORS,
+		getActiveThemePresetId,
+		getThemeColors,
+		HETGPT_THEME_PRESETS,
+		setTheme,
+		setThemeColors,
+		type ChatDensity
+	} from '$lib/utils/theme';
+	import { goto } from '$app/navigation';
 
 	const i18n: any = getContext('i18n');
 
@@ -42,6 +53,15 @@
 
 	let interfaceSettings: any;
 	$: canEditInterface = allowInterface({ user: $user, config: $config });
+
+	let activePresetId = getActiveThemePresetId();
+	$: activePresetId = $settings?.hetgptThemePreset || activePresetId;
+	let chatDensity: ChatDensity = 'comfortable';
+	$: chatDensity = ($settings?.chatDensity as ChatDensity) || 'comfortable';
+	let defaultModelId = '';
+	$: defaultModelId = $settings?.models?.[0] ?? '';
+	let replyLanguage: 'auto' | 'en' | 'gu' | 'hi' = 'auto';
+	$: replyLanguage = ($settings?.replyLanguage as 'auto' | 'en' | 'gu' | 'hi') || 'auto';
 
 	onMount(async () => {
 		languages = await getLanguages();
@@ -159,6 +179,138 @@
 					</SettingsSelect>
 				</UserSettingRow>
 			{/if}
+			<UserSettingRow
+				label={$i18n.t('HETGPT Theme Presets')}
+				description={$i18n.t('Apply curated indigo/cyan dark or crisp light color presets.')}
+				let:labelId
+			>
+				<div class="flex flex-wrap gap-1.5" role="group" aria-labelledby={labelId}>
+					{#each HETGPT_THEME_PRESETS as preset (preset.id)}
+						<button
+							type="button"
+							class="flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs transition {activePresetId ===
+							preset.id
+								? 'border-indigo-500 bg-indigo-500/10 font-medium text-indigo-600 dark:text-indigo-300'
+								: 'border-base-200 text-base-600 hover:bg-base-100 dark:border-base-800 dark:text-base-300 dark:hover:bg-base-800'}"
+							on:click={() => {
+								activePresetId = preset.id;
+								applyThemePreset(preset.id);
+								themeColors = getThemeColors();
+								saveSettings({ hetgptThemePreset: preset.id });
+							}}
+						>
+							<span
+								class="size-2.5 rounded-full"
+								style="background: linear-gradient(135deg, {preset.accent}, {preset.accentSecondary})"
+							></span>
+							<span>{preset.name}</span>
+						</button>
+					{/each}
+				</div>
+			</UserSettingRow>
+
+			<UserSettingRow
+				label={$i18n.t('Chat Density')}
+				description={$i18n.t('Adjust message spacing and reading density across conversations.')}
+				let:labelId
+			>
+				<SettingsSelect
+					id={`${labelId}-control`}
+					bind:value={chatDensity}
+					on:change={() => {
+						applyChatDensity(chatDensity);
+						saveSettings({ chatDensity });
+					}}
+				>
+					<option value="compact">{$i18n.t('Compact')}</option>
+					<option value="comfortable">{$i18n.t('Comfortable')}</option>
+					<option value="spacious">{$i18n.t('Spacious')}</option>
+				</SettingsSelect>
+			</UserSettingRow>
+
+			<UserSettingRow
+				label={$i18n.t('Default AI Model')}
+				description={$i18n.t('Select which model opens automatically in new conversations.')}
+				let:labelId
+			>
+				<SettingsSelect
+					id={`${labelId}-control`}
+					bind:value={defaultModelId}
+					on:change={() => {
+						saveSettings({ models: defaultModelId ? [defaultModelId] : undefined });
+					}}
+				>
+					<option value="">{$i18n.t('Instance default')}</option>
+					{#each ($models ?? []).filter((m) => !m?.info?.meta?.hidden) as m}
+						<option value={m.id}>{m.name || m.id}</option>
+					{/each}
+				</SettingsSelect>
+			</UserSettingRow>
+
+			<UserSettingRow
+				label={$i18n.t('Default Response Language')}
+				description={$i18n.t('Choose default AI reply language (Gujarati, Hindi, English, or Auto).')}
+				let:labelId
+			>
+				<SettingsSelect
+					id={`${labelId}-control`}
+					bind:value={replyLanguage}
+					on:change={() => {
+						hetgptReplyLanguage.set(replyLanguage);
+						saveSettings({ replyLanguage });
+					}}
+				>
+					<option value="auto">{$i18n.t('Auto')}</option>
+					<option value="en">English</option>
+					<option value="gu">ગુજરાતી (Gujarati)</option>
+					<option value="hi">हिन्दी (Hindi)</option>
+				</SettingsSelect>
+			</UserSettingRow>
+
+			<UserSettingRow
+				label={$i18n.t('Customization Center Shortcuts')}
+				description={$i18n.t('Jump directly to Voice, Memory, Usage Analytics, or Workspace Extensions.')}
+			>
+				<div class="flex flex-wrap gap-1.5">
+					<button
+						type="button"
+						class="rounded-lg border border-base-200 px-2.5 py-1 text-xs hover:bg-base-100 dark:border-base-800 dark:hover:bg-base-800"
+						on:click={() => showSettings.set('audio')}
+					>
+						{$i18n.t('Voice')}
+					</button>
+					<button
+						type="button"
+						class="rounded-lg border border-base-200 px-2.5 py-1 text-xs hover:bg-base-100 dark:border-base-800 dark:hover:bg-base-800"
+						on:click={() => showSettings.set('personalization')}
+					>
+						{$i18n.t('Memory')}
+					</button>
+					<button
+						type="button"
+						class="rounded-lg border border-base-200 px-2.5 py-1 text-xs hover:bg-base-100 dark:border-base-800 dark:hover:bg-base-800"
+						on:click={() => {
+							showSettings.set(false);
+							goto('/usage');
+						}}
+					>
+						{$i18n.t('AI Usage Dashboard')}
+					</button>
+					{#if $user?.role === 'admin' || $user?.permissions?.workspace?.tools}
+						<button
+							type="button"
+							class="rounded-lg border border-base-200 px-2.5 py-1 text-xs hover:bg-base-100 dark:border-base-800 dark:hover:bg-base-800"
+							on:click={() => {
+								showSettings.set(false);
+								goto('/workspace/tools');
+							}}
+						>
+							{$i18n.t('Extensions')}
+						</button>
+					{/if}
+				</div>
+			</UserSettingRow>
+
 			{#if $i18n.language === 'en-US' && !($config?.license_metadata ?? false)}
 				<div class="-mt-0.5 text-[0.6875rem] text-base-500 dark:text-base-400">
 					{$i18n.t("Couldn't find your language?")}

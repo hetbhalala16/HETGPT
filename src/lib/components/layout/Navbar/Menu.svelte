@@ -7,6 +7,7 @@
 	const { saveAs } = fileSaver;
 
 	import { copyToClipboard, createMessagesList, removeAllDetails } from '$lib/utils';
+	import { buildMarkdownFilename, formatChatAsMarkdown } from '$lib/utils/exportMarkdown';
 	import { saveChatPdf, saveTextPdf } from '$lib/utils/pdf';
 	import { getOutputText } from '$lib/components/chat/Messages/structuredOutput';
 
@@ -89,6 +90,16 @@
 		});
 
 		saveAs(blob, `chat-${chat.chat.title}.txt`);
+	};
+
+	const downloadMarkdown = async () => {
+		const md = formatChatAsMarkdown(chat, (message) => {
+			return getOutputText(message.output) || removeAllDetails(message.content ?? '');
+		});
+		const blob = new Blob([md], {
+			type: 'text/markdown;charset=utf-8'
+		});
+		saveAs(blob, buildMarkdownFilename(chat?.chat?.title));
 	};
 
 	const downloadPdf = async () => {
@@ -267,6 +278,17 @@
 						}}
 					>
 						<div class="flex items-center line-clamp-1">{$i18n.t('Plain text (.txt)')}</div>
+					</button>
+
+					<button
+						draggable="false"
+						class="flex h-[1.6875rem] w-full items-center gap-2 rounded-xl px-2 text-[0.8125rem] cursor-pointer select-none hover:bg-base-50/40 dark:hover:bg-base-800/40"
+						on:click={() => {
+							dropdown.close();
+							downloadMarkdown();
+						}}
+					>
+						<div class="flex items-center line-clamp-1">{$i18n.t('Markdown (.md)')}</div>
 					</button>
 
 					<button

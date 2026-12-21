@@ -59,6 +59,11 @@
 		selectedMachineId as _selectedMachineId,
 		showFileNavPath,
 		showFileNavDir,
+		showHetgptInsights,
+		showHetgptMemory,
+		showHetgptPrompts,
+		privateConversation,
+		hetgptReplyLanguage,
 		chatRequestQueues,
 		desktopEvent
 	} from '$lib/stores';
@@ -198,6 +203,10 @@
 	import ChevronDown from '../icons/ChevronDown.svelte';
 	import EmbeddedChatHistoryDropdown from './EmbeddedChatHistoryDropdown.svelte';
 	import ChatMenu from '$lib/components/layout/Navbar/Menu.svelte';
+	import HetgptInsightsModal from './HetgptInsightsModal.svelte';
+	import HetgptMemoryDrawer from './HetgptMemoryDrawer.svelte';
+	import HetgptPromptLibraryModal from './HetgptPromptLibraryModal.svelte';
+	import { downloadChatAsMarkdown } from '$lib/utils/exportMarkdown';
 	import ShareChatModal from './ShareChatModal.svelte';
 	import ChatCheck from '../icons/ChatCheck.svelte';
 	import EllipsisHorizontal from '../icons/EllipsisHorizontal.svelte';
@@ -5615,8 +5624,18 @@
 				web_search: webSearchActive
 			};
 
-		if ($settings?.memory ?? $config?.features?.enable_memories ?? false) {
+		if (
+			($settings?.memory ?? $config?.features?.enable_memories ?? false) &&
+			!$privateConversation &&
+			!($settings?.memoryPaused ?? false)
+		) {
 			features = { ...features, memory: true };
+		}
+		if ($privateConversation) {
+			features = { ...features, private_mode: true };
+		}
+		if ($hetgptReplyLanguage && $hetgptReplyLanguage !== 'auto') {
+			features = { ...features, reply_language: $hetgptReplyLanguage };
 		}
 
 		return features;
@@ -7475,6 +7494,38 @@
 		</div>
 	</div>
 </div>
+
+{#if !embedded}
+	<HetgptInsightsModal
+		bind:show={$showHetgptInsights}
+		chatId={$chatId}
+		{selectedModels}
+		onExportMarkdown={() => {
+			downloadChatAsMarkdown(
+				{
+					chat: {
+						title: $chatTitle,
+						models: selectedModels,
+						history
+					}
+				},
+				(m) => getOutputText(m.output as any) || (typeof m.content === 'string' ? m.content : '')
+			);
+			toast.success($i18n.t('Exported Markdown'));
+		}}
+	/>
+
+	<HetgptMemoryDrawer bind:show={$showHetgptMemory} />
+
+	<HetgptPromptLibraryModal
+		bind:show={$showHetgptPrompts}
+		onInsertPrompt={(content) => {
+			const nextText = prompt ? `${prompt}\n${content}` : content;
+			prompt = nextText;
+			messageInput?.setText(nextText);
+		}}
+	/>
+{/if}
 
 <style>
 	:global(:where(html:not(.native-scrollbars))) ::-webkit-scrollbar {

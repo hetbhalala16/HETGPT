@@ -58,6 +58,7 @@
 	import UpdateInfoToast from '$lib/components/layout/UpdateInfoToast.svelte';
 	import Spinner from '$lib/components/common/Spinner.svelte';
 	import { loadKeybindings, matchKeybinding, Shortcut } from '$lib/shortcuts';
+	import { applyChatDensity, HETGPT_THEME_PRESETS } from '$lib/utils/theme';
 	import { canUseTemporaryChats } from '$lib/utils/settings-access';
 	import { parseSettingsPath, settingsPath } from '$lib/utils/settings-routes';
 
@@ -100,6 +101,17 @@
 
 		setTextScale($settings?.textScale ?? 1);
 		setAppFontFamily($settings?.fontFamily ?? null);
+		applyChatDensity($settings?.chatDensity ?? 'comfortable');
+		if ($settings?.hetgptThemePreset) {
+			const preset = HETGPT_THEME_PRESETS.find((item) => item.id === $settings?.hetgptThemePreset);
+			if (preset) {
+				document.documentElement.style.setProperty('--hetgpt-accent', preset.accent);
+				document.documentElement.style.setProperty(
+					'--hetgpt-accent-cyan',
+					preset.accentSecondary
+				);
+			}
+		}
 
 		if (cb) {
 			await cb();

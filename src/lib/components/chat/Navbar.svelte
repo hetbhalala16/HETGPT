@@ -6,9 +6,14 @@
 		banners,
 		chatId,
 		config,
+		hetgptReplyLanguage,
 		mobile,
+		privateConversation,
 		selectedFolder,
 		selectedMachineId,
+		showHetgptInsights,
+		showHetgptMemory,
+		showHetgptPrompts,
 		showSidebar,
 		showTabs,
 		temporaryChat,
@@ -126,7 +131,74 @@
 		</div>
 	{/if}
 
-	{#if !tabbed}{@render chatStatus?.()}{@render saveChat?.()}{/if}
+	{#if !tabbed}
+		<div class="flex items-center gap-1">
+			{#if !$mobile}
+				<select
+					bind:value={$hetgptReplyLanguage}
+					aria-label={$i18n.t('Response Language')}
+					title={$i18n.t('Response Language')}
+					class="h-6 rounded-lg border border-base-200/80 bg-transparent px-1.5 text-[0.6875rem] text-base-600 outline-hidden transition hover:border-indigo-400 dark:border-base-800 dark:bg-base-900 dark:text-base-300"
+				>
+					<option value="auto">Auto</option>
+					<option value="en">EN</option>
+					<option value="gu">ગુજ</option>
+					<option value="hi">हिन्दी</option>
+				</select>
+			{/if}
+
+			<Tooltip content={$i18n.t('Smart Prompt Library')}>
+				<button
+					type="button"
+					class="flex size-6 cursor-pointer items-center justify-center rounded-lg text-base-500 transition-colors hover:bg-base-100 hover:text-indigo-600 dark:text-base-400 dark:hover:bg-base-800 dark:hover:text-indigo-300"
+					aria-label={$i18n.t('Smart Prompt Library')}
+					on:click={() => showHetgptPrompts.set(true)}
+				>
+					<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+						<path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+					</svg>
+				</button>
+			</Tooltip>
+
+			<Tooltip
+				content={$privateConversation
+					? $i18n.t('Private Conversation Mode is ON')
+					: $i18n.t('HETGPT Smart Memory')}
+			>
+				<button
+					type="button"
+					class="relative flex size-6 cursor-pointer items-center justify-center rounded-lg transition-colors {$privateConversation
+						? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300'
+						: 'text-base-500 hover:bg-base-100 hover:text-indigo-600 dark:text-base-400 dark:hover:bg-base-800 dark:hover:text-indigo-300'}"
+					aria-label={$i18n.t('HETGPT Smart Memory')}
+					on:click={() => showHetgptMemory.set(true)}
+				>
+					<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+						<path stroke-linecap="round" stroke-linejoin="round" d="M12 3a4.5 4.5 0 00-4.5 4.5v.375A4.125 4.125 0 004.5 11.87c0 1.43.73 2.69 1.84 3.43A4.125 4.125 0 0010.125 21H12m0-18a4.5 4.5 0 014.5 4.5v.375a4.125 4.125 0 013 3.995c0 1.43-.73 2.69-1.84 3.43A4.125 4.125 0 0113.875 21H12m0-18v18" />
+					</svg>
+					{#if $privateConversation}
+						<span class="absolute -end-0.5 -top-0.5 size-2 rounded-full bg-indigo-500"></span>
+					{/if}
+				</button>
+			</Tooltip>
+
+			{#if chat?.id && history?.currentId}
+				<Tooltip content={$i18n.t('Conversation Intelligence')}>
+					<button
+						type="button"
+						class="flex size-6 cursor-pointer items-center justify-center rounded-lg text-base-500 transition-colors hover:bg-base-100 hover:text-cyan-600 dark:text-base-400 dark:hover:bg-base-800 dark:hover:text-cyan-300"
+						aria-label={$i18n.t('Conversation Intelligence')}
+						on:click={() => showHetgptInsights.set(true)}
+					>
+						<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+							<path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+						</svg>
+					</button>
+				</Tooltip>
+			{/if}
+		</div>
+		{@render chatStatus?.()}{@render saveChat?.()}
+	{/if}
 	{@render chatMenu?.()}
 {/snippet}
 

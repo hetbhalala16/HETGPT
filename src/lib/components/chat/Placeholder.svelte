@@ -13,7 +13,16 @@
 
 	import { updateFolderById } from '$lib/apis/folders';
 
-	import { config, user, selectedFolder, activeFolders, activity, activityView } from '$lib/stores';
+	import {
+		config,
+		user,
+		selectedFolder,
+		activeFolders,
+		activity,
+		activityView,
+		showHetgptMemory,
+		showHetgptPrompts
+	} from '$lib/stores';
 	import { sanitizeResponseContent, extractCurlyBraceWords } from '$lib/utils';
 	import {
 		resolveLocalizedModelDescription,
@@ -362,6 +371,43 @@
 		<div class="relative">
 			{@render composer($i18n.t('How can I help you today?'))}
 		</div>
+		{#if !$selectedFolder}
+			<div class="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 text-xs">
+				<a
+					href="/study"
+					class="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/25 bg-indigo-500/5 px-3 py-1 text-indigo-600 transition hover:bg-indigo-500/15 dark:text-indigo-300"
+				>
+					<span>✦</span>
+					<span>{$i18n.t('Study Mode')}</span>
+				</a>
+				<a
+					href="/documents"
+					class="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/25 bg-cyan-500/5 px-3 py-1 text-cyan-700 transition hover:bg-cyan-500/15 dark:text-cyan-300"
+				>
+					<span>{$i18n.t('Document Intelligence')}</span>
+				</a>
+				<button
+					type="button"
+					class="inline-flex items-center gap-1.5 rounded-full border border-base-200 px-3 py-1 text-base-600 transition hover:bg-base-100 dark:border-base-800 dark:text-base-300 dark:hover:bg-base-800"
+					on:click={() => showHetgptPrompts.set(true)}
+				>
+					<span>{$i18n.t('Prompt Library')}</span>
+				</button>
+				<button
+					type="button"
+					class="inline-flex items-center gap-1.5 rounded-full border border-base-200 px-3 py-1 text-base-600 transition hover:bg-base-100 dark:border-base-800 dark:text-base-300 dark:hover:bg-base-800"
+					on:click={() => showHetgptMemory.set(true)}
+				>
+					<span>{$i18n.t('Smart Memory')}</span>
+				</button>
+				<a
+					href="/usage"
+					class="inline-flex items-center gap-1.5 rounded-full border border-base-200 px-3 py-1 text-base-600 transition hover:bg-base-100 dark:border-base-800 dark:text-base-300 dark:hover:bg-base-800"
+				>
+					<span>{$i18n.t('Usage')}</span>
+				</a>
+			</div>
+		{/if}
 	</div>
 {/snippet}
 

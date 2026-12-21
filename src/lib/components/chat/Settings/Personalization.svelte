@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getAccessToken } from '$lib/stores/session';
 	import Switch from '$lib/components/common/Switch.svelte';
-	import { config, settings } from '$lib/stores';
+	import { config, privateConversation, settings } from '$lib/stores';
 	import { createEventDispatcher, onMount, getContext } from 'svelte';
 	import type { Writable } from 'svelte/store';
 	import type { i18n as i18nType } from 'i18next';
@@ -32,6 +32,7 @@
 
 	// Addons
 	let enableMemory = false;
+	let memoryPaused = false;
 	let memories: Memory[] = [];
 	let loadingMemories = true;
 
@@ -101,6 +102,7 @@
 
 	onMount(async () => {
 		enableMemory = $settings?.memory ?? $config?.features?.enable_memories ?? false;
+		memoryPaused = $settings?.memoryPaused ?? false;
 		await loadMemories();
 	});
 </script>
@@ -139,6 +141,38 @@
 					}}
 				/>
 			</UserSettingRow>
+
+			<UserSettingRow
+				let:labelId
+				label={$i18n.t('Pause Memory')}
+				description={$i18n.t('Temporarily pause reading and saving memories without deleting stored entries.')}
+			>
+				<Switch
+					ariaLabelledbyId={labelId}
+					bind:state={memoryPaused}
+					on:change={async () => {
+						saveSettings({ memoryPaused });
+					}}
+				/>
+			</UserSettingRow>
+
+			<UserSettingRow
+				let:labelId
+				label={$i18n.t('Private Conversation Mode')}
+				description={$i18n.t('Keep current chat turns isolated from memory recall and learning.')}
+			>
+				<Switch
+					ariaLabelledbyId={labelId}
+					state={$privateConversation}
+					on:change={(e) => {
+						privateConversation.set(e.detail);
+					}}
+				/>
+			</UserSettingRow>
+
+			<div class="mt-2 rounded-xl border border-indigo-500/20 bg-indigo-500/5 px-3 py-2 text-xs text-base-600 dark:text-base-300">
+				{$i18n.t('Privacy notice: Saved memories stay private to your account unless placed inside a shared folder. You can edit, pause, or delete them anytime.')}
+			</div>
 
 			{#if enableMemory}
 				<div bind:this={memoryListElement}>

@@ -337,7 +337,8 @@ export const updatePromptMetadata = async (
 	promptId: string,
 	name: string,
 	command: string,
-	tags: string[] = []
+	tags: string[] = [],
+	meta?: object
 ) => {
 	let error = null;
 
@@ -348,7 +349,7 @@ export const updatePromptMetadata = async (
 			'Content-Type': 'application/json',
 			...(token && { authorization: `Bearer ${token}` })
 		},
-		body: JSON.stringify({ name, command, tags })
+		body: JSON.stringify({ name, command, tags, ...(meta ? { meta } : {}) })
 	})
 		.then(async (res) => {
 			if (!res.ok) throw await res.json();
@@ -627,4 +628,35 @@ export const getPromptDiff = async (
 	}
 
 	return res;
+};
+
+export const getFavoritePrompts = async (token: string): Promise<string[]> => {
+	const res = await fetch(`${WEBUI_API_BASE_URL}/prompts/favorites`, {
+		method: 'GET',
+		headers: {
+			Accept: 'application/json',
+			'Content-Type': 'application/json',
+			...(token && { authorization: `Bearer ${token}` })
+		}
+	});
+	if (!res.ok) throw await res.json();
+	return res.json();
+};
+
+export const toggleFavoritePrompt = async (
+	token: string,
+	promptId: string,
+	favorite?: boolean
+): Promise<{ prompt_id: string; favorite: boolean; favorites: string[] }> => {
+	const res = await fetch(`${WEBUI_API_BASE_URL}/prompts/id/${promptId}/favorite`, {
+		method: 'POST',
+		headers: {
+			Accept: 'application/json',
+			'Content-Type': 'application/json',
+			...(token && { authorization: `Bearer ${token}` })
+		},
+		body: JSON.stringify(favorite === undefined ? {} : { favorite })
+	});
+	if (!res.ok) throw await res.json();
+	return res.json();
 };

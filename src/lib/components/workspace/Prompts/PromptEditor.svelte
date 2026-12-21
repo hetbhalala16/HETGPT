@@ -60,6 +60,8 @@
 	let savedContent = '';
 	let tags: { name: string }[] = [];
 	let commitMessage = '';
+	let category = 'General';
+	let originalCategory = 'General';
 	let isProduction = true;
 	let accessGrants = [];
 	let showAccessControlModal = false;
@@ -104,6 +106,7 @@
 	$: metadataDirty =
 		name !== originalName ||
 		command !== originalCommand ||
+		category !== originalCategory ||
 		JSON.stringify(tags) !== JSON.stringify(originalTags);
 	$: dirty = ready && !disabled && (content !== savedContent || !!commitMessage || metadataDirty);
 	$: if (!edit && !hasManualEdit) command = name !== '' ? slugify(name) : '';
@@ -149,6 +152,7 @@
 	const rememberMetadata = () => {
 		originalName = name;
 		originalCommand = command;
+		originalCategory = category;
 		originalTags = tags;
 	};
 	const loadHistory = async (reset = false) => {
@@ -249,6 +253,7 @@
 				command,
 				content,
 				tags: tags.map((tag) => tag.name),
+				meta: { ...(prompt?.meta ?? {}), category },
 				...(!edit ? { access_grants: accessGrants } : {}),
 				commit_message: commitMessage || undefined,
 				is_production: production
@@ -347,6 +352,7 @@
 				}
 				const savedName = name,
 					savedCommand = command,
+					savedCategory = category,
 					savedTags = tags;
 				try {
 					const result = await updatePromptMetadata(
@@ -354,11 +360,13 @@
 						prompt.id,
 						savedName,
 						savedCommand,
-						savedTags.map((tag) => tag.name)
+						savedTags.map((tag) => tag.name),
+						{ category: savedCategory }
 					);
 					prompt = { ...prompt, ...result };
 					originalName = savedName;
 					originalCommand = savedCommand;
+					originalCategory = savedCategory;
 					originalTags = savedTags;
 				} catch (error) {
 					toast.error(`${error}`);
@@ -374,6 +382,7 @@
 			command = prompt.command.replace(/^\//, '');
 			hasManualEdit = true;
 			content = prompt.content ?? '';
+			category = prompt.meta?.category || 'General';
 			tags = (prompt.tags || []).map((tag: string) => ({ name: tag }));
 			accessGrants = prompt.access_grants ?? [];
 		}
@@ -548,20 +557,39 @@
 					</Tooltip>
 				{/if}
 			</div>
-			<div class="mt-1">
-				<Tags
-					{tags}
-					{disabled}
-					{suggestionTags}
-					on:add={(e) => {
-						tags = [...tags, { name: e.detail }];
-						debouncedSaveMetadata();
-					}}
-					on:delete={(e) => {
-						tags = tags.filter((tag) => tag.name !== e.detail);
-						debouncedSaveMetadata();
-					}}
-				/>
+			<div class="mt-1 flex flex-wrap items-center gap-2">
+				<div class="flex items-center gap-1.5 text-xs">
+					<span class="text-base-500">{$i18n.t('Category')}:</span>
+					<select
+						bind:value={category}
+						{disabled}
+						aria-label={$i18n.t('Category')}
+						on:change={debouncedSaveMetadata}
+						class="rounded-lg border border-base-200 bg-transparent px-2 py-0.5 text-xs outline-hidden dark:border-base-800 dark:bg-base-900"
+					>
+						<option value="General">{$i18n.t('General')}</option>
+						<option value="Study">{$i18n.t('Study')}</option>
+						<option value="Gujarati">{$i18n.t('Gujarati')}</option>
+						<option value="Writing">{$i18n.t('Writing')}</option>
+						<option value="Coding">{$i18n.t('Coding')}</option>
+						<option value="Analysis">{$i18n.t('Analysis')}</option>
+					</select>
+				</div>
+				<div class="min-w-0 flex-1">
+					<Tags
+						{tags}
+						{disabled}
+						{suggestionTags}
+						on:add={(e) => {
+							tags = [...tags, { name: e.detail }];
+							debouncedSaveMetadata();
+						}}
+						on:delete={(e) => {
+							tags = tags.filter((tag) => tag.name !== e.detail);
+							debouncedSaveMetadata();
+						}}
+					/>
+				</div>
 			</div>
 		</div>
 

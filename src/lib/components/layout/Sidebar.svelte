@@ -150,7 +150,7 @@
 	import MobileSwipePanel from '../common/MobileSwipePanel.svelte';
 	import HetgptLogo from '../common/HetgptLogo.svelte';
 
-	const DEFAULT_PINNED_ITEMS = ['library', 'workspace'];
+	const DEFAULT_PINNED_ITEMS = ['study', 'documents', 'usage', 'library', 'workspace'];
 	// Notes and Canvas became one Library item: a saved pin of either is a pin of Library.
 	const toLibrary = (items: string[]) => [
 		...new Set(items.map((id) => (id === 'notes' || id === 'canvas' ? 'library' : id)))
@@ -487,6 +487,10 @@
 				return $canUseCalendar;
 			case 'tasks':
 				return $canUseTasks;
+			case 'study':
+			case 'documents':
+			case 'usage':
+				return true;
 			case 'playground':
 				return $user?.role === 'admin';
 			default:
@@ -502,6 +506,9 @@
 			automations: { label: $i18n.t('Automations'), href: '/automations', iconType: 'automations' },
 			calendar: { label: $i18n.t('Calendar'), href: '/calendar', iconType: 'calendar' },
 			tasks: { label: $i18n.t('Tasks'), href: '/tasks', iconType: 'tasks' },
+			study: { label: $i18n.t('Study Mode'), href: '/study', iconType: 'study' },
+			documents: { label: $i18n.t('Documents'), href: '/documents', iconType: 'documents' },
+			usage: { label: $i18n.t('Usage'), href: '/usage', iconType: 'usage' },
 			playground: { label: $i18n.t('Playground'), href: '/playground', iconType: 'playground' }
 		};
 		return items[id];
@@ -1662,6 +1669,12 @@
 												<CalendarIcon className="size-3.75" strokeWidth="1.5" />
 											{:else if itemId === 'tasks'}
 												<TaskListIcon className="size-3.75" />
+											{:else if itemId === 'study'}
+												<Sparkles className="size-3.75 text-indigo-500" strokeWidth="1.5" />
+											{:else if itemId === 'documents'}
+												<NotesIcon className="size-3.75 text-cyan-500" strokeWidth="1.5" />
+											{:else if itemId === 'usage'}
+												<ClockIcon className="size-3.75 text-emerald-500" strokeWidth="1.5" />
 											{:else if itemId === 'playground'}
 												<CodeIcon className="size-3.75" strokeWidth="1.5" />
 											{/if}
@@ -1906,6 +1919,12 @@
 													<CalendarIcon className="size-3.75" strokeWidth="1.5" />
 												{:else if itemId === 'tasks'}
 													<TaskListIcon className="size-3.75" />
+												{:else if itemId === 'study'}
+													<Sparkles className="size-3.75 text-indigo-500" strokeWidth="1.5" />
+												{:else if itemId === 'documents'}
+													<NotesIcon className="size-3.75 text-cyan-500" strokeWidth="1.5" />
+												{:else if itemId === 'usage'}
+													<ClockIcon className="size-3.75 text-emerald-500" strokeWidth="1.5" />
 												{:else if itemId === 'playground'}
 													<CodeIcon className="size-3.75" strokeWidth="1.5" />
 												{/if}

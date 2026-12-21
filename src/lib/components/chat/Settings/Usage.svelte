@@ -10,7 +10,8 @@
 		type UserUsageHeatmapEntry,
 		type UserUsageResponse
 	} from '$lib/apis/users';
-	import { models } from '$lib/stores';
+	import { models, showSettings } from '$lib/stores';
+	import { goto } from '$app/navigation';
 	import { modelNameFromId } from '$lib/utils/machines';
 	import Spinner from '$lib/components/common/Spinner.svelte';
 	import { formatNumber } from '$lib/utils';
@@ -172,13 +173,41 @@
 						</button>
 					</div>
 				</div>
-				<div class="grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-5">
+				<div class="grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-6">
 					<div>
 						<div class="text-sm text-base-900 dark:text-base-0">
 							{formatNumber(usage.totals.lifetime_tokens)}
 						</div>
 						<div class="mt-0.5 text-[0.6875rem] text-base-500 dark:text-base-400">
 							{$i18n.t('Lifetime tokens')}
+						</div>
+					</div>
+					<div>
+						<div class="text-sm text-base-900 dark:text-base-0">
+							{formatNumber(usage.totals.input_tokens)}
+						</div>
+						<div class="mt-0.5 text-[0.6875rem] text-base-500 dark:text-base-400">
+							{$i18n.t('Input tokens')}
+						</div>
+					</div>
+					<div>
+						<div class="text-sm text-base-900 dark:text-base-0">
+							{formatNumber(usage.totals.output_tokens)}
+						</div>
+						<div class="mt-0.5 text-[0.6875rem] text-base-500 dark:text-base-400">
+							{$i18n.t('Output tokens')}
+						</div>
+					</div>
+					<div>
+						<div class="text-sm text-base-900 dark:text-base-0">
+							{#if (usage.totals.messages_with_cost ?? 0) > 0 && usage.totals.reported_cost !== null && usage.totals.reported_cost !== undefined}
+								${usage.totals.reported_cost.toFixed(4)}
+							{:else}
+								{$i18n.t('Unavailable')}
+							{/if}
+						</div>
+						<div class="mt-0.5 text-[0.6875rem] text-base-500 dark:text-base-400">
+							{$i18n.t('Reported cost')}
 						</div>
 					</div>
 					<div>
@@ -191,28 +220,24 @@
 					</div>
 					<div>
 						<div class="text-sm text-base-900 dark:text-base-0">
-							{formatDuration(usage.totals.longest_chat_seconds)}
-						</div>
-						<div class="mt-0.5 text-[0.6875rem] text-base-500 dark:text-base-400">
-							{$i18n.t('Longest active chat')}
-						</div>
-					</div>
-					<div>
-						<div class="text-sm text-base-900 dark:text-base-0">
 							{usage.totals.current_streak.toLocaleString()}
 						</div>
 						<div class="mt-0.5 text-[0.6875rem] text-base-500 dark:text-base-400">
 							{$i18n.t('Current streak')}
 						</div>
 					</div>
-					<div>
-						<div class="text-sm text-base-900 dark:text-base-0">
-							{usage.totals.longest_streak.toLocaleString()}
-						</div>
-						<div class="mt-0.5 text-[0.6875rem] text-base-500 dark:text-base-400">
-							{$i18n.t('Longest streak')}
-						</div>
-					</div>
+				</div>
+				<div class="mt-3 flex items-center justify-end">
+					<button
+						type="button"
+						class="text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+						on:click={() => {
+							showSettings.set(false);
+							goto('/usage');
+						}}
+					>
+						{$i18n.t('Open Full AI Usage Dashboard')} →
+					</button>
 				</div>
 			</section>
 
@@ -316,7 +341,14 @@
 							<UserSettingRow label={modelName(model.model_id)}>
 								<span class="text-xs text-base-500 dark:text-base-400">
 									{model.messages.toLocaleString()}
-									{$i18n.t('messages')} · {formatNumber(model.total_tokens)}
+									{$i18n.t('messages')} · {formatNumber(model.total_tokens)} ({formatNumber(
+										model.input_tokens
+									)}↓ / {formatNumber(model.output_tokens)}↑) · {(model.messages_with_cost ?? 0) >
+										0 &&
+									model.reported_cost !== null &&
+									model.reported_cost !== undefined
+										? `$${model.reported_cost.toFixed(4)}`
+										: $i18n.t('Cost unavailable')}
 								</span>
 							</UserSettingRow>
 						{/each}
@@ -340,7 +372,7 @@
 			{/if}
 
 			<div class="mt-4 text-end text-[0.6875rem] text-base-500 dark:text-base-400">
-				{$i18n.t('Token counts are estimates and may not reflect actual API usage')}
+				{$i18n.t('Token counts reflect logged messages. Provider costs appear only when reported by the model API.')}
 			</div>
 		</div>
 	{/if}

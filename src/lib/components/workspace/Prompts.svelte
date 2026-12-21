@@ -30,6 +30,8 @@
 		createNewPrompt,
 		deletePromptById,
 		togglePromptById,
+		getFavoritePrompts,
+		toggleFavoritePrompt,
 		getPromptItems,
 		getPromptOwners,
 		getPromptTags,
@@ -91,6 +93,9 @@
 	let searchController: AbortController;
 
 	let prompts = null;
+	let favoriteIds: string[] = [];
+	let selectedCategory = 'All';
+	const PROMPT_CATEGORIES = ['All', 'Favorites', 'Study', 'Gujarati', 'Writing', 'Coding', 'Analysis', 'General'];
 	let tags = [];
 	let total = null;
 
@@ -351,6 +356,7 @@
 	onMount(async () => {
 		filters = { ...filters, viewOption: localStorage?.workspaceViewOption || '' };
 		loaded = true;
+		favoriteIds = await getFavoritePrompts(getAccessToken()).catch(() => []);
 
 		const onMessage = async (event: MessageEvent) => {
 			if (!COMMUNITY_ORIGINS.includes(event.origin)) {
@@ -556,6 +562,22 @@
 			onClear={() => filterMenu?.focus()}
 		/>
 
+		<div class="mb-2 flex flex-wrap items-center gap-1.5 px-1">
+			{#each PROMPT_CATEGORIES as categoryName}
+				<button
+					type="button"
+					class="rounded-full px-2.5 py-0.5 text-xs transition {selectedCategory === categoryName
+						? 'bg-indigo-600 font-medium text-white'
+						: 'border border-base-200 text-base-600 hover:bg-base-100 dark:border-base-800 dark:text-base-300 dark:hover:bg-base-800'}"
+					on:click={() => {
+						selectedCategory = categoryName;
+					}}
+				>
+					{$i18n.t(categoryName)}
+				</button>
+			{/each}
+		</div>
+
 		{#if prompts === null}
 			<div class="w-full h-full flex justify-center items-center my-16 mb-24">
 				<Spinner className="size-5" />
@@ -600,7 +622,11 @@
 				</div>
 
 				<div class="grid gap-y-0.5">
-					{#each prompts as prompt (prompt.id)}
+					{#each (prompts ?? []).filter((p) => {
+						if (selectedCategory === 'Favorites') return favoriteIds.includes(p.id);
+						if (selectedCategory === 'All') return true;
+						return (p?.meta?.category || 'General') === selectedCategory;
+					}) as prompt (prompt.id)}
 						<div
 							class="grid grid-cols-[minmax(0,1fr)_9rem_8rem_9.5rem] items-center gap-x-4 px-2 @max-[48rem]:grid-cols-[minmax(0,1fr)_7rem_9.5rem] @max-[48rem]:gap-x-3 @max-[36rem]:grid-cols-[minmax(0,1fr)_auto] @max-[36rem]:gap-x-2 min-h-12 rounded-lg py-1.5 hover:bg-base-1000/[0.03] dark:hover:bg-base-0/[0.03] group cursor-pointer text-start"
 							role="presentation"
@@ -620,6 +646,9 @@
 													>{prompt.name}</a
 												>
 											</Tooltip>
+											{#if prompt?.meta?.category}
+												<Badge type="info" content={prompt.meta.category} />
+											{/if}
 											{#if !prompt.write_access}
 												<Badge type="subtle" content={$i18n.t('Read Only')} />
 											{/if}
@@ -691,6 +720,37 @@
 										</Tooltip>
 									{:else}
 										<div class="flex shrink-0 flex-row items-center gap-1.5 self-center">
+											<Tooltip
+												content={favoriteIds.includes(prompt.id)
+													? $i18n.t('Remove from Favorites')
+													: $i18n.t('Add to Favorites')}
+											>
+												<button
+													class="flex size-6 items-center justify-center rounded-lg text-sm transition {favoriteIds.includes(
+														prompt.id
+													)
+														? 'text-amber-500'
+														: 'text-base-400 hover:text-amber-500'}"
+													type="button"
+													aria-label={$i18n.t('Favorite')}
+													on:click={async (e) => {
+														e.preventDefault();
+														e.stopPropagation();
+														const res = await toggleFavoritePrompt(getAccessToken(), prompt.id).catch(
+															(err) => {
+																toast.error(`${err}`);
+																return null;
+															}
+														);
+														if (res) {
+															favoriteIds = res.favorites ?? [];
+														}
+													}}
+												>
+													{favoriteIds.includes(prompt.id) ? '★' : '☆'}
+												</button>
+											</Tooltip>
+
 											<Tooltip content={$i18n.t('Copy Prompt')}>
 												<button
 													class="flex size-6 items-center justify-center rounded-lg text-base-400 transition dark:text-base-500"

@@ -20,6 +20,7 @@
 	import type { FolderDetails } from '$lib/stores/folderStates';
 	import { movePin } from '$lib/stores/pins';
 	import { createMessagesList, removeAllDetails } from '$lib/utils';
+	import { buildMarkdownFilename, formatChatAsMarkdown } from '$lib/utils/exportMarkdown';
 	import { saveChatPdf, saveTextPdf } from '$lib/utils/pdf';
 	import { getOutputText } from '$lib/components/chat/Messages/structuredOutput';
 	import ArchiveBoxIcon from '$lib/components/icons/ArchiveBox.svelte';
@@ -99,6 +100,21 @@
 		});
 
 		saveAs(blob, `chat-${chat.chat.title}.txt`);
+	};
+
+	const downloadMarkdown = async () => {
+		const fetched = await getChatById(getAccessToken(), chatId);
+		if (!fetched) {
+			return;
+		}
+
+		const md = formatChatAsMarkdown(fetched, (message) => {
+			return getOutputText(message.output) || removeAllDetails(message.content ?? '');
+		});
+		const blob = new Blob([md], {
+			type: 'text/markdown;charset=utf-8'
+		});
+		saveAs(blob, buildMarkdownFilename(fetched?.chat?.title));
 	};
 
 	const downloadPdf = async () => {
@@ -229,6 +245,18 @@
 						}}
 					>
 						<div class="flex items-center line-clamp-1">{$i18n.t('Plain text (.txt)')}</div>
+					</button>
+
+					<button
+						role="menuitem"
+						draggable="false"
+						class="flex h-[1.6875rem] gap-2 items-center rounded-xl px-2 text-[0.8125rem] cursor-pointer hover:bg-base-100 dark:hover:bg-base-900 w-full"
+						on:click={() => {
+							dropdown.close();
+							downloadMarkdown();
+						}}
+					>
+						<div class="flex items-center line-clamp-1">{$i18n.t('Markdown (.md)')}</div>
 					</button>
 
 					<button

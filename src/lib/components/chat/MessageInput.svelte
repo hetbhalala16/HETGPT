@@ -3090,6 +3090,40 @@
 												triggerClassName="items-center gap-1.5 rounded-lg ps-2 pe-1.5 py-1 text-[0.8125rem] font-normal text-base-600 transition-colors duration-100 hover:bg-base-50/40 hover:text-base-700 dark:text-base-300 dark:hover:bg-base-800/40 dark:hover:text-base-200"
 											/>
 										</div>
+										{@const visibleModelList = ($models ?? []).filter((m) => !m?.info?.meta?.hidden)}
+										{#if !isActive && multipleModels && visibleModelList.length > 1}
+											<Tooltip
+												content={selectedModels.length > 1
+													? $i18n.t('Single Model Mode')
+													: $i18n.t('Compare Models Side by Side')}
+											>
+												<button
+													type="button"
+													aria-label={$i18n.t('Compare Models')}
+													aria-pressed={selectedModels.length > 1}
+													class="hidden sm:flex items-center gap-1 self-center rounded-full px-2 py-1 text-[0.6875rem] font-medium transition {selectedModels.length >
+													1
+														? 'bg-indigo-600 text-white hover:bg-indigo-500'
+														: 'border border-base-200 text-base-500 hover:border-indigo-400 hover:text-indigo-600 dark:border-base-700 dark:text-base-400 dark:hover:text-indigo-300'}"
+													on:click={() => {
+														if (selectedModels.length > 1) {
+															selectedModels = [selectedModels[0]];
+														} else {
+															const first = selectedModels[0] || visibleModelList[0]?.id;
+															const second = visibleModelList.find((m) => m.id !== first)?.id;
+															if (first && second) {
+																selectedModels = [first, second];
+															}
+														}
+														onModelSelect(selectedModels);
+													}}
+												>
+													{selectedModels.length > 1
+														? `${$i18n.t('Compare')} (${selectedModels.length})`
+														: $i18n.t('Compare')}
+												</button>
+											</Tooltip>
+										{/if}
 									{/if}
 									<ModelControls
 										selectedModels={selectedModelIds}

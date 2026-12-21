@@ -19,11 +19,13 @@
 		},
 		{
 			title: 'Document Intelligence',
-			description: 'Summarize PDF, DOCX, and TXT files, extract key notes, and ask targeted questions.'
+			description:
+				'Summarize PDF, DOCX, and TXT files, extract key notes, and ask targeted questions.'
 		},
 		{
 			title: 'Private & Transparent',
-			description: 'Full control over your memory, voice permissions, and real provider usage metrics.'
+			description:
+				'Full control over your memory, voice permissions, and real provider usage metrics.'
 		}
 	];
 </script>
@@ -47,9 +49,13 @@
 			</span>
 		</header>
 
-		<main class="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-6 py-8 sm:px-10">
+		<main
+			class="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-6 py-8 sm:px-10"
+		>
 			<div class="max-w-2xl">
-				<div class="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/10 px-3 py-1 text-xs text-cyan-200">
+				<div
+					class="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/10 px-3 py-1 text-xs text-cyan-200"
+				>
 					<span class="size-1.5 rounded-full bg-cyan-400"></span>
 					<span>{$WEBUI_NAME} · {$i18n.t('Your AI. Your Intelligence.')}</span>
 				</div>
@@ -83,7 +89,11 @@
 							stroke-width="2"
 							aria-hidden="true"
 						>
-							<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+							<path
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"
+							/>
 						</svg>
 					</button>
 				</div>
@@ -101,9 +111,11 @@
 			</div>
 		</main>
 
-		<footer class="relative z-10 flex flex-wrap items-center justify-between gap-2 px-6 pb-6 text-[0.6875rem] text-slate-400 sm:px-10">
+		<footer
+			class="relative z-10 flex flex-wrap items-center justify-between gap-2 px-6 pb-6 text-[0.6875rem] text-slate-400 sm:px-10"
+		>
 			<span>{$i18n.t('Powered by HETGPT')} — {$i18n.t('Your AI. Your Intelligence.')}</span>
-			<span>{$i18n.t('Customized fork built on Open WebUI')}</span>
+			<span>{$WEBUI_NAME}</span>
 		</footer>
 	</div>
 {/if}

@@ -53,6 +53,11 @@ export const activeUserIds: Writable<null | string[]> = writable(null);
 export const USAGE_POOL: Writable<null | string[]> = writable(null);
 
 export const theme = writable('system');
+export const showHetgptInsights = writable(false);
+export const showHetgptMemory = writable(false);
+export const showHetgptPrompts = writable(false);
+export const privateConversation = writable(false);
+export const hetgptReplyLanguage = writable<'auto' | 'en' | 'gu' | 'hi'>('auto');
 
 export const shortCodesToEmojis = writable(
 	Object.entries(emojiShortCodes).reduce((acc, [key, value]) => {
@@ -479,6 +484,10 @@ type Settings = {
 	imageCompressionSize?: any;
 	textScale?: number;
 	fontFamily?: string | null;
+	hetgptThemePreset?: string;
+	chatDensity?: 'compact' | 'comfortable' | 'spacious';
+	replyLanguage?: 'auto' | 'en' | 'gu' | 'hi';
+	memoryPaused?: boolean;
 	widescreenMode?: null;
 	largeTextAsFile?: boolean;
 	promptAutocomplete?: boolean;

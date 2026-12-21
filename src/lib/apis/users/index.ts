@@ -747,6 +747,10 @@ export type UserUsageResponse = {
 		lifetime_tokens: number;
 		input_tokens: number;
 		output_tokens: number;
+		reported_cost?: number | null;
+		messages_with_cost?: number;
+		period_reported_cost?: number | null;
+		period_messages_with_cost?: number;
 		peak_daily_tokens: number;
 		longest_chat_seconds: number;
 		current_streak: number;
@@ -775,6 +779,8 @@ export type UserUsageResponse = {
 		input_tokens: number;
 		output_tokens: number;
 		total_tokens: number;
+		reported_cost?: number | null;
+		messages_with_cost?: number;
 	}>;
 	top_tools: Array<{ name: string; count: number }>;
 	period: {

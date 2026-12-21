@@ -1,9 +1,4 @@
-export type MicrophonePermissionState =
-	| 'granted'
-	| 'denied'
-	| 'prompt'
-	| 'unsupported'
-	| 'unknown';
+export type MicrophonePermissionState = 'granted' | 'denied' | 'prompt' | 'unsupported' | 'unknown';
 
 export type VoiceCapabilities = {
 	hasGetUserMedia: boolean;
@@ -29,7 +24,8 @@ export function getVoiceCapabilities(): VoiceCapabilities {
 		hasGetUserMedia: Boolean(navigator?.mediaDevices?.getUserMedia),
 		hasMediaRecorder: typeof MediaRecorder !== 'undefined',
 		hasSpeechRecognition: 'SpeechRecognition' in window || 'webkitSpeechRecognition' in window,
-		hasSpeechSynthesis: 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined'
+		hasSpeechSynthesis:
+			'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined'
 	};
 }
 
@@ -67,12 +63,14 @@ export async function requestMicrophoneAccess(): Promise<{
 			track.stop();
 		}
 		return { granted: true };
-	} catch (err: any) {
-		const name = err?.name || '';
+	} catch (err: unknown) {
+		const errObj = err as { name?: string; message?: string } | null;
+		const name = errObj?.name || '';
 		if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
 			return {
 				granted: false,
-				error: 'Microphone permission was denied. Allow microphone access in your browser site settings.'
+				error:
+					'Microphone permission was denied. Allow microphone access in your browser site settings.'
 			};
 		}
 		if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
@@ -83,7 +81,7 @@ export async function requestMicrophoneAccess(): Promise<{
 		}
 		return {
 			granted: false,
-			error: err?.message || 'Unable to access microphone.'
+			error: errObj?.message || 'Unable to access microphone.'
 		};
 	}
 }

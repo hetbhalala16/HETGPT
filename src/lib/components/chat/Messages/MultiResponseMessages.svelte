@@ -3,7 +3,10 @@
 	import { createEventDispatcher } from 'svelte';
 
 	import { mobile, settings, visibleControls } from '$lib/stores';
+	import { getAccessToken } from '$lib/stores/session';
+	import { recordComparisonPreference } from '$lib/apis/hetgpt';
 	import { modelNameFromId } from '$lib/utils/machines';
+	import { toast } from 'svelte-sonner';
 
 	import { generateMoACompletion } from '$lib/apis';
 	import { updateChatById } from '$lib/apis/chats';
@@ -77,6 +80,51 @@
 	let groupedMessageIdsIdx = {};
 
 	let selectedModelIdx = null;
+	let preferredMessageId: string | null = null;
+	let savingPreference = false;
+
+	$: preferredMessageId =
+		preferredMessageId ||
+		(Object.values(history?.messages ?? {}) as any[]).find((m) => m?.meta?.hetgpt_preferred)?.id ||
+		null;
+
+	const selectPreferredResponse = async (_messageId: string, modelIdx: any) => {
+		if (savingPreference) return;
+		savingPreference = true;
+		try {
+			await onGroupClick(_messageId, modelIdx);
+			preferredMessageId = _messageId;
+			if (history?.messages?.[_messageId]) {
+				history.messages[_messageId].meta = {
+					...(history.messages[_messageId].meta ?? {}),
+					hetgpt_preferred: true
+				};
+				await updateChat?.();
+			}
+			const preferredModelId = history?.messages?.[_messageId]?.model ?? '';
+			const otherModelIds = Object.keys(groupedMessageIds)
+				.map((idx) => {
+					const ids = groupedMessageIds[idx]?.messageIds ?? [];
+					const id = ids[groupedMessageIdsIdx[idx]];
+					return history?.messages?.[id]?.model;
+				})
+				.filter((id) => Boolean(id) && id !== preferredModelId);
+
+			if (chatId && !chatId.startsWith('local') && preferredModelId) {
+				await recordComparisonPreference(getAccessToken(), {
+					chat_id: chatId,
+					message_id: _messageId,
+					preferred_model_id: preferredModelId,
+					other_model_ids: otherModelIds
+				});
+			}
+			toast.success($i18n.t('Preferred response selected'));
+		} catch (err) {
+			toast.error(`${err}`);
+		} finally {
+			savingPreference = false;
+		}
+	};
 
 	let message = { ...history.messages[messageId] };
 	$: if (history.messages) {
@@ -241,7 +289,7 @@
 {#if parentMessage}
 	<div>
 		<div
-			class="flex snap-x snap-mandatory overflow-x-auto scrollbar-hidden"
+			class="flex flex-col md:flex-row md:snap-x md:snap-mandatory overflow-x-auto scrollbar-hidden gap-2"
 			id="responses-container-{chatId}-{parentMessage.id}"
 		>
 			{#if !exporting && ($settings?.displayMultiModelResponsesInTabs ?? false)}
@@ -353,13 +401,17 @@
 							class="snap-center w-full max-w-full transition-all {compactPreview
 								? ''
 								: `m-1 border p-5 rounded-2xl ${
-										history.messages[messageId]?.modelIdx == modelIdx
-											? `bg-base-50 dark:bg-base-850 border-base-100 dark:border-base-800 border-2 ${
+										preferredMessageId === _messageId
+											? `bg-indigo-50/40 dark:bg-indigo-950/20 border-indigo-500 border-2 ring-1 ring-indigo-500/30 ${
 													$mobile ? 'min-w-full' : 'min-w-80'
 												}`
-											: `border-base-100/30 dark:border-base-850/30 border-dashed ${
-													$mobile ? 'min-w-full' : 'min-w-80'
-												}`
+											: history.messages[messageId]?.modelIdx == modelIdx
+												? `bg-base-50 dark:bg-base-850 border-base-100 dark:border-base-800 border-2 ${
+														$mobile ? 'min-w-full' : 'min-w-80'
+													}`
+												: `border-base-100/30 dark:border-base-850/30 border-dashed ${
+														$mobile ? 'min-w-full' : 'min-w-80'
+													}`
 									}`}"
 							on:click={async () => {
 								onGroupClick(_messageId, modelIdx);
@@ -370,6 +422,26 @@
 								onGroupClick(_messageId, modelIdx);
 							}}
 						>
+							{#if !compactPreview && !readOnly && Object.keys(groupedMessageIds).length > 1 && history.messages[_messageId]?.done}
+								<div class="mb-2 flex items-center justify-between gap-2 border-b border-base-200/60 pb-2 dark:border-base-800/60">
+									<span class="truncate text-xs font-medium text-base-500 dark:text-base-400">
+										{modelNameFromId(history.messages[_messageId]?.model ?? '')}
+									</span>
+									<button
+										type="button"
+										disabled={savingPreference}
+										class="shrink-0 rounded-full px-2.5 py-0.5 text-[0.6875rem] font-medium transition {preferredMessageId ===
+										_messageId
+											? 'bg-indigo-600 text-white'
+											: 'border border-base-200 text-base-600 hover:border-indigo-500 hover:text-indigo-600 dark:border-base-700 dark:text-base-300 dark:hover:text-indigo-300'}"
+										on:click|stopPropagation={() => selectPreferredResponse(_messageId, modelIdx)}
+									>
+										{preferredMessageId === _messageId
+											? `★ ${$i18n.t('Preferred')}`
+											: $i18n.t('Select Preferred')}
+									</button>
+								</div>
+							{/if}
 							{#key history.currentId}
 								{#if message}
 									<ResponseMessage

@@ -111,12 +111,14 @@
 					https://docs.openwebui.com/license. -->
 					<div>
 						{`${$WEBUI_NAME} ${$i18n.t('settings.personal.about.sections.version.title')}`}
-						<span class="ms-1.5 rounded-full bg-indigo-500/10 px-2 py-0.5 text-[0.625rem] font-medium text-indigo-500 dark:text-cyan-300">
+						<span
+							class="ms-1.5 rounded-full bg-indigo-500/10 px-2 py-0.5 text-[0.625rem] font-medium text-indigo-500 dark:text-cyan-300"
+						>
 							{$i18n.t('Powered by HETGPT')}
 						</span>
 					</div>
 					<div class="text-[0.6875rem] text-base-500 dark:text-base-400">
-						{$i18n.t('Your AI. Your Intelligence.')} · {$i18n.t('Customized fork built on Open WebUI')}
+						{$i18n.t('Your AI. Your Intelligence.')}
 					</div>
 					<div
 						class="flex flex-wrap {($settings?.highContrastMode ?? false)
