@@ -1,133 +1,109 @@
-<script>
+<script lang="ts">
 	import { getContext } from 'svelte';
 	import { WEBUI_NAME } from '$lib/stores';
-	const i18n = getContext('i18n');
+	import HetgptLogo from '$lib/components/common/HetgptLogo.svelte';
+
+	const i18n: any = getContext('i18n');
 
 	export let show = true;
 	export let getStartedHandler = () => {};
 
-	let videoElement;
-	let playOnInteractionRegistered = false;
-	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-	function playBackgroundVideo() {
-		if (!videoElement) {
-			return;
+	const highlights = [
+		{
+			title: 'Multi-Model Intelligence',
+			description: 'Compare responses side by side across local and cloud AI providers.'
+		},
+		{
+			title: 'HETGPT Study Mode',
+			description: 'Generate quizzes, flashcards, and explanations in Gujarati, Hindi, and English.'
+		},
+		{
+			title: 'Document Intelligence',
+			description: 'Summarize PDF, DOCX, and TXT files, extract key notes, and ask targeted questions.'
+		},
+		{
+			title: 'Private & Transparent',
+			description: 'Full control over your memory, voice permissions, and real provider usage metrics.'
 		}
-
-		videoElement.play().catch(() => {
-			if (playOnInteractionRegistered) {
-				return;
-			}
-
-			playOnInteractionRegistered = true;
-
-			const playOnInteraction = () => {
-				videoElement.play().catch(() => {});
-				document.removeEventListener('click', playOnInteraction);
-				document.removeEventListener('touchstart', playOnInteraction);
-				playOnInteractionRegistered = false;
-			};
-
-			document.addEventListener('click', playOnInteraction);
-			document.addEventListener('touchstart', playOnInteraction);
-		});
-	}
-
-	$: if (show && videoElement && !reducedMotion) {
-		playBackgroundVideo();
-	}
+	];
 </script>
 
 {#if show}
-	<div class="relative h-screen max-h-[100dvh] w-full overflow-hidden text-white">
-		<div class="fixed top-6 start-6 z-50 sm:top-10 sm:start-10">
-			<!-- LICENSE covers this Open WebUI onboarding logo.
-			Do not alter, remove, obscure, or replace it except as LICENSE permits:
-			https://docs.openwebui.com/license. -->
-			<img
-				id="logo"
-				crossorigin="anonymous"
-				src="/static/favicon.png"
-				class="size-6 rounded-full"
-				alt="{$WEBUI_NAME} logo"
-			/>
-		</div>
-
-		<video
-			bind:this={videoElement}
-			class="absolute inset-0 h-full w-full object-cover"
-			src="/assets/welcome.mp4"
-			autoplay={!reducedMotion}
-			muted
-			loop
-			playsinline
-			preload="auto"
-			poster="/assets/welcome.webp"
+	<div
+		class="relative flex h-screen max-h-[100dvh] w-full flex-col justify-between overflow-y-auto bg-[#0b1020] text-slate-100"
+	>
+		<!-- Subtle electric indigo & cyan aura -->
+		<div
 			aria-hidden="true"
-		></video>
-
-		<div
-			class="absolute inset-0 bg-linear-to-t from-base-1000/80 via-base-1000/20 to-transparent"
-		></div>
-		<div
-			class="absolute inset-0 bg-linear-to-r from-base-1000/50 via-base-1000/10 to-transparent"
+			class="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(99,102,241,0.22),transparent_42%),radial-gradient(circle_at_85%_75%,rgba(34,211,238,0.16),transparent_45%)]"
 		></div>
 
-		<div class="relative z-10 flex h-screen max-h-[100dvh] w-full">
-			<div class="flex w-full flex-col justify-end px-6 pb-8 sm:px-10 sm:pb-10 lg:px-16 lg:pb-14">
-				<div class="max-w-3xl">
-					<!-- LICENSE covers this Open WebUI welcome identifier.
-					Do not alter, remove, obscure, or replace it except as LICENSE permits:
-					https://docs.openwebui.com/license. -->
-					<div class="mb-4 text-[0.6875rem] font-medium tracking-[0.18em] uppercase opacity-35">
-						Open WebUI
-					</div>
+		<header class="relative z-10 flex items-center justify-between px-6 pt-6 sm:px-10 sm:pt-8">
+			<HetgptLogo sizeClass="size-8" showWordmark showTagline />
+			<span
+				class="rounded-full border border-indigo-400/25 bg-indigo-500/10 px-3 py-1 text-[0.6875rem] font-medium text-cyan-300"
+			>
+				{$i18n.t('Powered by HETGPT')}
+			</span>
+		</header>
 
-					<h1
-						class="m-0 max-w-3xl text-[22px] leading-[1.15] font-light tracking-tight lg:text-[33px]"
+		<main class="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-6 py-8 sm:px-10">
+			<div class="max-w-2xl">
+				<div class="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/10 px-3 py-1 text-xs text-cyan-200">
+					<span class="size-1.5 rounded-full bg-cyan-400"></span>
+					<span>{$WEBUI_NAME} · {$i18n.t('Your AI. Your Intelligence.')}</span>
+				</div>
+
+				<h1 class="text-3xl font-semibold tracking-tight text-white sm:text-5xl">
+					{$i18n.t('Your personal AI workspace,')}
+					<span class="hetgpt-gradient-text">{$i18n.t('reimagined.')}</span>
+				</h1>
+
+				<p class="mt-4 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
+					{$i18n.t(
+						'Chat across multiple models, study smarter with interactive quizzes and flashcards, analyze documents, and collaborate naturally in Gujarati, Hindi, and English.'
+					)}
+				</p>
+
+				<div class="mt-7 flex flex-wrap items-center gap-4">
+					<button
+						type="button"
+						aria-label={$i18n.t('Get started')}
+						class="hetgpt-accent-btn inline-flex h-11 items-center gap-2.5 rounded-xl px-6 text-sm font-medium shadow-lg"
+						on:click={() => {
+							getStartedHandler();
+						}}
 					>
-						{$i18n.t('Welcome to your AI home.')}
-					</h1>
-
-					<p class="mt-6 max-w-xl text-sm leading-relaxed font-light text-base-0/60 lg:text-base">
-						{$i18n.t(
-							'Run AI on your own terms. Connect any model, extend with code, and protect what matters without compromise. Your models, your data, your machine, wherever you open it.'
-						)}
-					</p>
-
-					<div class="mt-8 flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:gap-7">
-						<button
-							aria-label={$i18n.t('Get started')}
-							class="group relative z-20 inline-flex h-10 w-[220px] max-w-full items-center justify-between gap-2 rounded-none bg-base-0 px-4 text-[13px] font-normal text-base-1000 transition hover:bg-base-0/90 focus:ring-2 focus:ring-base-0/50 focus:outline-hidden"
-							on:click={() => {
-								getStartedHandler();
-							}}
+						<span>{$i18n.t('Get started')}</span>
+						<svg
+							class="size-4"
+							fill="none"
+							viewBox="0 0 24 24"
+							stroke="currentColor"
+							stroke-width="2"
+							aria-hidden="true"
 						>
-							{$i18n.t('Get started')}
-							<svg
-								class="h-3.5 w-3.5 shrink-0 transition group-hover:translate-x-0.5"
-								fill="none"
-								viewBox="0 0 24 24"
-								stroke="currentColor"
-								stroke-width="1.5"
-								aria-hidden="true"
-							>
-								<path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
-							</svg>
-						</button>
-
-						<a
-							class="inline-flex items-center text-sm text-base-0/60 transition hover:text-white"
-							href="https://docs.openwebui.com/"
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							{$i18n.t('Read the docs')}
-						</a>
-					</div>
+							<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+						</svg>
+					</button>
 				</div>
 			</div>
-		</div>
+
+			<div class="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+				{#each highlights as item}
+					<div class="rounded-2xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur-sm">
+						<div class="text-sm font-medium text-white">{$i18n.t(item.title)}</div>
+						<p class="mt-1 text-xs leading-relaxed text-slate-400">
+							{$i18n.t(item.description)}
+						</p>
+					</div>
+				{/each}
+			</div>
+		</main>
+
+		<footer class="relative z-10 flex flex-wrap items-center justify-between gap-2 px-6 pb-6 text-[0.6875rem] text-slate-400 sm:px-10">
+			<span>{$i18n.t('Powered by HETGPT')} — {$i18n.t('Your AI. Your Intelligence.')}</span>
+			<span>{$i18n.t('Customized fork built on Open WebUI')}</span>
+		</footer>
 	</div>
 {/if}

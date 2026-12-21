@@ -32,6 +32,7 @@
 
 	import Spinner from '$lib/components/common/Spinner.svelte';
 	import OnBoarding from '$lib/components/OnBoarding.svelte';
+	import HetgptLogo from '$lib/components/common/HetgptLogo.svelte';
 	import {
 		labelClass,
 		inputClass,
@@ -254,7 +255,11 @@
 
 <div class="w-full h-dvh text-white relative" id="auth-page">
 	<div id="main-content" tabindex="-1" class="sr-only start-0 top-0"></div>
-	<div class="w-full h-full absolute top-0 start-0 bg-base-0 dark:bg-base-1000"></div>
+	<div class="w-full h-full absolute top-0 start-0 bg-base-0 dark:bg-[#0b1020]"></div>
+	<div
+		aria-hidden="true"
+		class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_15%,rgba(99,102,241,0.12),transparent_42%),radial-gradient(circle_at_80%_85%,rgba(34,211,238,0.1),transparent_42%)]"
+	></div>
 
 	<div class="w-full absolute top-0 start-0 end-0 h-8 drag-region" />
 
@@ -297,21 +302,19 @@
 					{/if}
 				{:else}
 					<div class="my-auto flex flex-col justify-center items-center">
-						<div id="auth-login-card" class="my-auto w-full sm:max-w-xs">
-							{#if $config?.metadata?.auth_logo_position === 'center'}
-								<div class="flex justify-center mb-6">
-									<!-- LICENSE covers this Open WebUI sign-in logo.
-									Do not alter, remove, obscure, or replace it except as LICENSE permits:
-									https://docs.openwebui.com/license. -->
-									<img
-										id="logo"
-										crossorigin="anonymous"
-										src="{WEBUI_BASE_URL}/static/favicon.png"
-										class="size-24 rounded-full"
-										alt="{$WEBUI_NAME} logo"
-									/>
+						<div
+							id="auth-login-card"
+							class="my-auto w-full sm:max-w-sm rounded-2xl border border-base-200/80 bg-base-0/90 p-6 shadow-xl backdrop-blur-sm dark:border-white/10 dark:bg-[#11182c]/85"
+						>
+							<div class="mb-5 flex flex-col items-center text-center">
+								<HetgptLogo sizeClass="size-12" animated />
+								<div class="mt-2.5 text-sm font-semibold tracking-tight hetgpt-gradient-text">
+									{$WEBUI_NAME}
 								</div>
-							{/if}
+								<div class="text-[0.6875rem] text-base-500 dark:text-base-400">
+									{$i18n.t('Your AI. Your Intelligence.')}
+								</div>
+							</div>
 							<form
 								class="flex flex-col"
 								on:submit={(e) => {
@@ -664,6 +667,9 @@
 								</div>
 							</div>
 						{/if}
+						<div class="mt-5 text-center text-[0.6875rem] text-base-500 dark:text-base-400">
+							{$i18n.t('Powered by HETGPT')} · {$i18n.t('Your AI. Your Intelligence.')}
+						</div>
 					</div>
 				{/if}
 			</div>
@@ -671,24 +677,11 @@
 
 		{#if !$config?.metadata?.auth_logo_position || $config?.metadata?.auth_logo_position === 'top-right'}
 			<div
-				class="fixed top-0 m-10 z-50"
+				class="fixed top-0 m-6 z-50"
 				class:start-0={!$config?.metadata?.auth_logo_position}
 				class:end-0={$config?.metadata?.auth_logo_position === 'top-right'}
 			>
-				<div class="flex space-x-2">
-					<div class=" self-center">
-						<!-- LICENSE covers this Open WebUI sign-in logo.
-						Do not alter, remove, obscure, or replace it except as LICENSE permits:
-						https://docs.openwebui.com/license. -->
-						<img
-							id="logo"
-							crossorigin="anonymous"
-							src="{WEBUI_BASE_URL}/static/favicon.png"
-							class=" w-6 rounded-full"
-							alt=""
-						/>
-					</div>
-				</div>
+				<HetgptLogo sizeClass="size-6" showWordmark />
 			</div>
 		{/if}
 	{/if}

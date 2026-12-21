@@ -5,27 +5,40 @@
 <div class="flex justify-center text-center">
 	<svg
 		aria-hidden="true"
-		class="spinner_ajPY {className}"
+		class="spinner_hetgpt {className}"
 		viewBox="0 0 24 24"
-		fill="currentColor"
+		fill="none"
 		xmlns="http://www.w3.org/2000/svg"
-		><path
-			d="M12,1A11,11,0,1,0,23,12,11,11,0,0,0,12,1Zm0,19a8,8,0,1,1,8-8A8,8,0,0,1,12,20Z"
-			opacity=".25"
-		/><path
-			d="M10.14,1.16a11,11,0,0,0-9,8.92A1.59,1.59,0,0,0,2.46,12,1.52,1.52,0,0,0,4.11,10.7a8,8,0,0,1,6.66-6.61A1.42,1.42,0,0,0,12,2.69h0A1.57,1.57,0,0,0,10.14,1.16Z"
-		/></svg
 	>
+		<defs>
+			<linearGradient id="hetgpt-spinner-grad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+				<stop offset="0%" stop-color="#6366F1" />
+				<stop offset="100%" stop-color="#22D3EE" />
+			</linearGradient>
+		</defs>
+		<circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-opacity="0.18" stroke-width="2.5" />
+		<path
+			d="M12 2.5A9.5 9.5 0 0 1 21.5 12"
+			stroke="url(#hetgpt-spinner-grad)"
+			stroke-width="2.5"
+			stroke-linecap="round"
+		/>
+	</svg>
 </div>
 
 <style>
-	.spinner_ajPY {
+	.spinner_hetgpt {
 		transform-origin: center;
-		animation: spinner_AtaB 0.75s infinite linear;
+		animation: hetgptSpinner 0.75s infinite linear;
 	}
-	@keyframes spinner_AtaB {
+	@keyframes hetgptSpinner {
 		100% {
 			transform: rotate(360deg);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.spinner_hetgpt {
+			animation-duration: 1.8s;
 		}
 	}
 </style>

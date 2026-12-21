@@ -32,7 +32,7 @@
 			name="viewport"
 			content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
 		/>
-		<meta name="theme-color" content="#121212" />
+		<meta name="theme-color" content="#0b1020" />
 		<meta name="robots" content="noindex,nofollow" />
 
 		<script src="/static/loader.js" defer crossorigin="use-credentials"></script>
@@ -73,13 +73,18 @@
 
 				if (localStorage.theme === 'system') {
 					document.documentElement.classList.add(prefersDarkTheme ? 'dark' : 'light');
-					metaThemeColorTag.setAttribute('content', prefersDarkTheme ? '#121212' : '#ffffff');
+					metaThemeColorTag.setAttribute('content', prefersDarkTheme ? '#0b1020' : '#f8fafc');
 				} else if (localStorage.theme === 'light') {
 					document.documentElement.classList.add('light');
-					metaThemeColorTag.setAttribute('content', '#ffffff');
+					metaThemeColorTag.setAttribute('content', '#f8fafc');
 				} else {
 					document.documentElement.classList.add('dark');
-					metaThemeColorTag.setAttribute('content', '#121212');
+					metaThemeColorTag.setAttribute('content', '#0b1020');
+				}
+
+				const savedDensity = localStorage.getItem('hetgptChatDensity');
+				if (savedDensity === 'compact' || savedDensity === 'spacious' || savedDensity === 'comfortable') {
+					document.documentElement.dataset.chatDensity = savedDensity;
 				}
 
 				// User theme colours; keep in sync with applyThemeColors in $lib/utils/theme.
@@ -128,11 +133,11 @@
 						if (e.matches) {
 							document.documentElement.classList.add('dark');
 							document.documentElement.classList.remove('light');
-							metaThemeColorTag.setAttribute('content', '#121212');
+							metaThemeColorTag.setAttribute('content', '#0b1020');
 						} else {
 							document.documentElement.classList.add('light');
 							document.documentElement.classList.remove('dark');
-							metaThemeColorTag.setAttribute('content', '#ffffff');
+							metaThemeColorTag.setAttribute('content', '#f8fafc');
 						}
 						applyThemeColors();
 					}
@@ -142,7 +147,7 @@
 
 		<link rel="stylesheet" href="/static/custom.css" crossorigin="use-credentials" />
 
-		<title>Open WebUI</title>
+		<title>HETGPT — Your AI. Your Intelligence.</title>
 
 		%sveltekit.head%
 	</head>
@@ -152,7 +157,7 @@
 
 		<div
 			id="splash-screen"
-			style="position: fixed; z-index: 100; top: 0; left: 0; width: 100%; height: 100%"
+			style="position: fixed; z-index: 100; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;"
 		>
 			<style type="text/css" nonce="">
 				html {
@@ -162,26 +167,28 @@
 			<script>
 				(() => {
 					const splash = document.getElementById('splash-screen');
+					const wrap = document.createElement('div');
+					wrap.style = 'position: relative; width: 72px; height: 72px; display: flex; align-items: center; justify-content: center;';
 					const logo = document.createElement('img');
 					logo.id = 'logo';
-					logo.style =
-						'position: absolute; width: auto; height: 6rem; top: 44%; left: 50%; transform: translateX(-50%); display:block;';
+					logo.style = 'width: 64px; height: 64px; border-radius: 16px; display: block;';
 					logo.loading = 'eager';
 					logo.fetchPriority = 'high';
-					// LICENSE covers this Open WebUI splash logo.
-					// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-					// https://docs.openwebui.com/license.
 					logo.src = document.documentElement.classList.contains('dark')
 						? '/static/splash-dark.png'
 						: '/static/splash.png';
-					logo.alt = '';
-					splash.prepend(logo);
+					logo.alt = 'HETGPT';
+					wrap.appendChild(logo);
+					splash.prepend(wrap);
 				})();
 			</script>
 
-			<!-- <span style="position: absolute; bottom: 32px; left: 50%; margin: -36px 0 0 -36px">
-				Footer content
-			</span> -->
+			<div id="hetgpt-splash-title" style="font-family: Inter, system-ui, sans-serif; font-weight: 600; letter-spacing: 0.08em; font-size: 13px; background: linear-gradient(120deg, #6366f1, #22d3ee); -webkit-background-clip: text; color: transparent;">
+				HETGPT
+			</div>
+			<div id="hetgpt-splash-sub" style="font-family: Inter, system-ui, sans-serif; font-size: 11px; opacity: 0.6;">
+				Your AI. Your Intelligence.
+			</div>
 		</div>
 	</body>
 
@@ -192,11 +199,13 @@
 		}
 
 		#splash-screen {
-			background: #fff;
+			background: #f8fafc;
+			color: #0f172a;
 		}
 
 		html.dark #splash-screen {
-			background: #000;
+			background: #0b1020;
+			color: #f8fafc;
 		}
 	</style>
 </html>

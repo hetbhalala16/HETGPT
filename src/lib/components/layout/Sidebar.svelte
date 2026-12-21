@@ -148,6 +148,7 @@
 	import EyeSlashIcon from '../icons/EyeSlash.svelte';
 	import PlusIcon from './Sidebar/icons/Plus.svelte';
 	import MobileSwipePanel from '../common/MobileSwipePanel.svelte';
+	import HetgptLogo from '../common/HetgptLogo.svelte';
 
 	const DEFAULT_PINNED_ITEMS = ['library', 'workspace'];
 	// Notes and Canvas became one Library item: a saved pin of either is a pin of Library.
@@ -1574,14 +1575,9 @@
 							<div
 								class="self-center relative flex size-[calc(30px*var(--app-text-scale,1))] items-center justify-center rounded-xl transition group-hover:bg-base-100 dark:group-hover:bg-base-900"
 							>
-								<!-- LICENSE covers this Open WebUI sidebar logo.
-							Do not alter, remove, obscure, or replace it except as LICENSE permits:
-							https://docs.openwebui.com/license. -->
-								<img
-									src="{WEBUI_BASE_URL}/static/favicon.png"
-									class="sidebar-new-chat-icon size-5 rounded-full group-hover:hidden"
-									alt=""
-								/>
+								<div class="sidebar-new-chat-icon group-hover:hidden">
+									<HetgptLogo sizeClass="size-5" />
+								</div>
 
 								<Sidebar className="size-4 hidden group-hover:flex" />
 								<InboxBadge className="-top-0.5 -translate-x-0.5 text-[0.5625rem]" />
@@ -1759,24 +1755,15 @@
 						aria-label={$i18n.t('New Chat')}
 						on:click={newChatHandler}
 					>
-						<!-- LICENSE covers this Open WebUI sidebar logo.
-					Do not alter, remove, obscure, or replace it except as LICENSE permits:
-					https://docs.openwebui.com/license. -->
-						<img
-							crossorigin="anonymous"
-							src="{WEBUI_BASE_URL}/static/favicon.png"
-							class="sidebar-new-chat-icon size-5 rounded-full"
-							alt=""
-						/>
+						<div class="sidebar-new-chat-icon">
+							<HetgptLogo sizeClass="size-5" />
+						</div>
 					</a>
 
-					<a href="/" class="flex min-w-0 flex-1 px-0.5" on:click={newChatHandler}>
-						<!-- LICENSE covers this Open WebUI sidebar name.
-					Do not alter, remove, obscure, or replace it except as LICENSE permits:
-					https://docs.openwebui.com/license. -->
+					<a href="/" class="flex min-w-0 flex-1 items-center px-0.5" on:click={newChatHandler}>
 						<div
 							id="sidebar-webui-name"
-							class=" self-center truncate font-normal text-base-700 dark:text-base-200"
+							class="self-center truncate font-semibold tracking-tight text-base-800 dark:text-base-100"
 						>
 							{$WEBUI_NAME}
 						</div>
@@ -2600,6 +2587,9 @@
 								</button>
 							</UserMenu>
 						{/if}
+						<div class="px-2 pt-1 text-center text-[0.625rem] text-base-400 dark:text-base-600 select-none">
+							{$i18n.t('Powered by HETGPT')}
+						</div>
 					</div>
 				</div>
 			</div>

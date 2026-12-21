@@ -18,6 +18,22 @@
 	unicode-range: U+0600-06FF, U+0750-077F, U+200C, U+FB50-FDFF, U+FE70-FEFC;
 }
 
+@font-face {
+	font-family: 'Noto Sans Gujarati';
+	src: url('/assets/fonts/NotoSansGujarati-Variable.ttf');
+	font-display: swap;
+	font-weight: 100 900;
+	unicode-range: U+0A80-0AFF, U+200C-200D, U+25CC;
+}
+
+@font-face {
+	font-family: 'Noto Sans Devanagari';
+	src: url('/assets/fonts/NotoSansDevanagari-Variable.ttf');
+	font-display: swap;
+	font-weight: 100 900;
+	unicode-range: U+0900-097F, U+200C-200D, U+25CC, U+A8E0-A8FF;
+}
+
 /* --app-text-scale is updated via the UI Scale slider (Interface.svelte) */
 :root {
 	--app-text-scale: 1;
@@ -1410,4 +1426,62 @@ html.high-contrast:not(.dark) .shimmer::after {
 .office-preview table td:focus {
 	outline: 2px solid rgba(59, 130, 246, 0.5);
 	outline-offset: -2px;
+}
+
+/* HETGPT visual accents, Indic Unicode clarity, and chat density modes */
+:root {
+	--hetgpt-accent: #6366f1;
+	--hetgpt-accent-cyan: #22d3ee;
+}
+
+.hetgpt-gradient-text {
+	background: linear-gradient(120deg, var(--hetgpt-accent, #6366f1), var(--hetgpt-accent-cyan, #22d3ee));
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+}
+
+.hetgpt-accent-btn {
+	background: linear-gradient(135deg, #4f46e5, #0891b2);
+	color: #ffffff;
+	transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.2s ease;
+}
+
+.hetgpt-accent-btn:hover:not(:disabled) {
+	filter: brightness(1.07);
+	box-shadow: 0 6px 20px -6px rgba(99, 102, 241, 0.5);
+}
+
+.hetgpt-card {
+	border: 1px solid color-mix(in oklab, var(--color-base-200) 80%, transparent);
+	background: color-mix(in oklab, var(--color-base-50) 70%, var(--color-base-0));
+	transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.dark .hetgpt-card {
+	border-color: color-mix(in oklab, var(--color-base-800) 80%, transparent);
+	background: color-mix(in oklab, var(--color-base-900) 75%, transparent);
+}
+
+.hetgpt-card:hover {
+	border-color: color-mix(in oklab, var(--hetgpt-accent, #6366f1) 45%, transparent);
+}
+
+/* Ensure crisp Indic vowel marks (matras) and conjuncts without vertical clipping */
+html[lang='gu-IN'] .markdown-prose,
+html[lang='hi-IN'] .markdown-prose,
+[lang='gu'],
+[lang='hi'] {
+	line-height: 1.72;
+	text-rendering: optimizeLegibility;
+}
+
+html[data-chat-density='compact'] #messages-container .user-message,
+html[data-chat-density='compact'] #messages-container .response-message {
+	padding-block: 0.25rem;
+}
+
+html[data-chat-density='spacious'] #messages-container .user-message,
+html[data-chat-density='spacious'] #messages-container .response-message {
+	padding-block: 0.85rem;
 }

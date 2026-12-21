@@ -27,6 +27,7 @@
 	} from '$lib/utils/localizedContent';
 	import Tooltip from '$lib/components/common/Tooltip.svelte';
 	import EyeSlash from '$lib/components/icons/EyeSlash.svelte';
+	import HetgptLogo from '$lib/components/common/HetgptLogo.svelte';
 	import { getChatContext } from '$lib/components/chat/context';
 	import { firstNameOf, getGreeting } from '$lib/utils/greeting';
 
@@ -117,11 +118,8 @@
 								alt=""
 								draggable="false"
 								on:error={(e) => {
-									// LICENSE covers this Open WebUI fallback logo.
-									// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-									// https://docs.openwebui.com/license.
-									if (!e.currentTarget.src.endsWith('/favicon.png'))
-										e.currentTarget.src = '/favicon.png';
+									if (!e.currentTarget.src.endsWith('/static/favicon.png'))
+										e.currentTarget.src = '/static/favicon.png';
 								}}
 							/>
 						</Tooltip>
@@ -208,6 +206,10 @@
 					/>
 				</div>
 			{/if}
+		</div>
+		<div class="mt-4 flex items-center gap-2 text-[0.6875rem] text-base-400 dark:text-base-600">
+			<HetgptLogo sizeClass="size-4" />
+			<span>{$i18n.t('Powered by HETGPT')} · {$i18n.t('Your AI. Your Intelligence.')}</span>
 		</div>
 	</div>
 {/key}

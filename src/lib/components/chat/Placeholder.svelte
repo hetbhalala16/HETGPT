@@ -32,6 +32,7 @@
 	import MessageInput from './MessageInput.svelte';
 	import HomeMenu from './Placeholder/HomeMenu.svelte';
 	import HomeWidgets from './Placeholder/HomeWidgets.svelte';
+	import HetgptLogo from '$lib/components/common/HetgptLogo.svelte';
 	import { getChatContext } from '$lib/components/chat/context';
 
 	const { models: _models, temporary } = getChatContext();
@@ -232,9 +233,15 @@
 	<div class="py-2 text-center text-3xl text-base-800 dark:text-base-100">
 		<div class="w-full flex flex-col justify-center items-center">
 			{#if showGreeting}
+				<div class="mb-2 flex items-center justify-center gap-2" in:fade={{ duration: 100 }}>
+					<HetgptLogo sizeClass="size-7" />
+				</div>
 				<h2 class="px-5 max-w-xl text-2xl line-clamp-1" in:fade={{ duration: 100 }}>
 					{greeting}
 				</h2>
+				<p class="mt-1 text-xs font-normal text-base-500 dark:text-base-400">
+					{$i18n.t('Powered by HETGPT')} · {$i18n.t('Your AI. Your Intelligence.')}
+				</p>
 			{:else}
 				<div class="flex flex-row justify-center gap-2.5 @sm:gap-3 w-fit px-5 max-w-xl">
 					<div class="flex shrink-0 justify-center">
@@ -262,11 +269,8 @@
 											aria-hidden="true"
 											draggable="false"
 											on:error={(e) => {
-												// LICENSE covers this Open WebUI fallback logo.
-												// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-												// https://docs.openwebui.com/license.
-												if (!e.currentTarget.src.endsWith('/favicon.png'))
-													e.currentTarget.src = '/favicon.png';
+												if (!e.currentTarget.src.endsWith('/static/favicon.png'))
+													e.currentTarget.src = '/static/favicon.png';
 											}}
 										/>
 									</button>
